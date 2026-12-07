@@ -1,0 +1,1331 @@
+/* MEDIVERIFY — COMPLETE STYLESHEET */
+
+/* 1. DESIGN TOKENS */
+:root {
+    --primary: #075638;
+    --primary-hover: #087849;
+    --accent: #20A36A;
+    --background: #F5F8F6;
+    --surface: #FFFFFF;
+    --surface-hover: #EDF6F0;
+    --text-primary: #17251D;
+    --text-secondary: #68776E;
+    --border: #E2EAE4;
+    --shadow: 0 4px 18px rgba(10, 65, 39, 0.06);
+    --success: #16834D;
+    --success-bg: #E7F7ED;
+    --warning: #94620D;
+    --warning-bg: #FFF5DF;
+    --danger: #B4232C;
+    --danger-bg: #FCEAEA;
+    --info: #24558A;
+    --info-bg: #E8F1FF;
+}
+
+.stApp:has(.dark-theme-marker) {
+    --primary: #15543B;
+    --primary-hover: #216B4A;
+    --accent: #58C98D;
+    --background: #101A15;
+    --surface: #19271F;
+    --surface-hover: #23372B;
+    --text-primary: #E9F1EB;
+    --text-secondary: #A4B5A9;
+    --border: #34483B;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+    --success: #55C889;
+    --success-bg: #193C2B;
+    --warning: #E8BB59;
+    --warning-bg: #40351E;
+    --danger: #F07878;
+    --danger-bg: #422323;
+    --info: #9CC8F5;
+    --info-bg: #20364D;
+}
+
+/* 2. APP AND PAGE LAYOUT */
+.stApp,
+[data-testid="stAppViewContainer"],
+section.main,
+[data-testid="stMain"] {
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+
+/* Keep Streamlit header available for sidebar controls */
+header[data-testid="stHeader"] {
+    display: block !important;
+    visibility: visible !important;
+    background: transparent !important;
+}
+
+/* Hide only Deploy and the main menu */
+.stAppDeployButton,
+[data-testid="stMainMenu"] {
+    display: none !important;
+}
+
+/* Keep the sidebar open/close buttons visible */
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="stSidebarExpandButton"],
+[data-testid="stSidebarCollapseButton"] {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    z-index: 999999 !important;
+}
+
+/* One source of truth for main content spacing */
+[data-testid="stMainBlockContainer"],
+.block-container {
+    width: 100%;
+    max-width: 1500px;
+    padding: 1.25rem 2rem 3rem !important;
+    margin: 0 auto !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--text-primary) !important;
+}
+p, label {
+    color: var(--text-primary);
+}
+[data-testid="stCaptionContainer"],
+.stCaption {
+    color: var(--text-secondary) !important;
+}
+
+/* 3. SIDEBAR */
+section[data-testid="stSidebar"],
+section[data-testid="stSidebar"] > div,
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    background: #06442F;
+}
+section[data-testid="stSidebar"] {
+    border-right: 1px solid rgba(255,255,255,0.08);
+}
+section[data-testid="stSidebar"] * {
+    color: #FFFFFF;
+}
+section[data-testid="stSidebar"] .block-container {
+    padding: 1rem !important;
+}
+.brand-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 5px 22px;
+}
+.brand-logo { font-size: 37px; }
+.brand-name {
+    color: #FFFFFF;
+    font-size: 25px;
+    font-weight: 750;
+    letter-spacing: -0.6px;
+}
+.brand-subtitle {
+    color: #BBD5C6;
+    font-size: 11px;
+    margin-top: 3px;
+}
+.sidebar-section-title {
+    color: #BBD5C6 !important;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 12px 0;
+}
+/* =========================================
+   SIDEBAR NAVIGATION
+========================================= */
+
+/* Default navigation buttons */
+section[data-testid="stSidebar"] .stButton > button {
+    color: #FFFFFF !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    text-align: left;
+    border-radius: 12px !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Active navigation button */
+section[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
+    background: #176B4A !important;
+    background-color: #176B4A !important;
+    border: 1px solid #318564 !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+/* Active button text */
+section[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] p {
+    color: #FFFFFF !important;
+}
+
+/* Hover on inactive buttons */
+section[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-secondary"]:hover {
+    background: #13583F !important;
+    border-color: #287A59 !important;
+}
+
+/* Hover on active button */
+section[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"]:hover {
+    background: #21845D !important;
+    border-color: #49A47D !important;
+}
+section[data-testid="stSidebar"] [role="radiogroup"] { gap: 12px; }
+section[data-testid="stSidebar"] [role="radiogroup"] label,
+section[data-testid="stSidebar"] [role="radiogroup"] p {
+    color: #FFFFFF !important;
+}
+.nafdac-panel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 15px 12px;
+    margin-top: 28px;
+}
+.nafdac-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 47px;
+    height: 47px;
+    min-width: 47px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    font-size: 25px;
+}
+.nafdac-title {
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+}
+.nafdac-description {
+    color: #C1D8CA;
+    font-size: 11px;
+    margin-top: 4px;
+}
+button[data-testid="stExpandSidebarButton"],
+button[data-testid="stSidebarCollapsedControl"] {
+    background: #15543B !important;
+    color: #FFFFFF !important;
+    border: 1px solid #48B982 !important;
+    border-radius: 8px !important;
+    opacity: 1 !important;
+}
+button[data-testid="stExpandSidebarButton"] svg,
+button[data-testid="stSidebarCollapsedControl"] svg {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+}
+
+/* 4. PAGE HEADING */
+.page-heading {
+    margin: 0 0 25px !important;
+    padding: 0 !important;
+}
+.page-heading h1 {
+    color: var(--text-primary) !important;
+    font-size: 34px;
+    font-weight: 750;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    margin: 0 0 5px !important;
+    padding: 0 !important;
+}
+.page-heading p {
+    color: var(--text-secondary) !important;
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 !important;
+}
+
+/* 5. PANELS */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 14px;
+}
+.panel-heading {
+    color: var(--text-primary);
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+/* 6. TABS */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+}
+.stTabs [data-baseweb="tab"] {
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 9px 9px 0 0;
+    padding: 12px 14px;
+}
+.stTabs [aria-selected="true"] {
+    color: var(--primary) !important;
+    border-bottom: 3px solid var(--accent) !important;
+}
+.stApp:has(.dark-theme-marker) .stTabs [aria-selected="true"] {
+    color: #74D4A1 !important;
+}
+
+/* 7. UPLOAD AREA */
+.upload-instructions {
+    text-align: center;
+    background: var(--surface-hover);
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 26px 12px;
+    margin: 8px 0 14px;
+}
+.upload-icon {
+    color: var(--accent);
+    font-size: 43px;
+    margin-bottom: 8px;
+}
+.upload-instructions h4,
+.manual-instructions h4 {
+    color: var(--text-primary) !important;
+    font-size: 16px;
+    margin: 5px 0;
+}
+.upload-instructions p,
+.manual-instructions p {
+    color: var(--text-secondary) !important;
+    font-size: 13px;
+    margin: 5px 0 10px;
+}
+.upload-instructions span {
+    display: inline-block;
+    color: var(--text-secondary);
+    background: var(--background);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+}
+.manual-instructions { padding: 12px 2px; }
+
+/* 8. INPUTS AND UPLOADER */
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background: var(--surface) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 9px !important;
+}
+.stTextInput input { min-height: 43px; }
+[data-testid="stFileUploader"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+}
+[data-testid="stFileUploader"] * { color: var(--text-primary); }
+
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] {
+    background: transparent !important;
+    color: #E9F1EB !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] section,
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploaderDropzone"],
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploaderDropzone"] > div {
+    background: #19271F !important;
+    border: 1px dashed #486B55 !important;
+    border-radius: 12px !important;
+    color: #E9F1EB !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] p,
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] span,
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] small,
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] label,
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] div {
+    color: #D5E4D9;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] button {
+    background: #24583D !important;
+    color: #FFFFFF !important;
+    border: 1px solid #3C7957 !important;
+    border-radius: 9px !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] button p,
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] button span {
+    color: #FFFFFF !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] button:hover {
+    background: #31734F !important;
+    border-color: #48B982 !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploader"] svg {
+    color: #48B982 !important;
+}
+/* Filename chip stays high-contrast in dark mode */
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploaderFile"] {
+    background: #FFFFFF !important;
+    border: 1px solid #D7E5DC !important;
+    border-radius: 10px !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stFileUploaderFile"] * {
+    color: #173C2F !important;
+    opacity: 1 !important;
+}
+
+/* 9. BUTTONS */
+.stButton > button {
+    min-height: 43px;
+    padding: 10px 16px;
+    background: var(--primary) !important;
+    color: #FFFFFF !important;
+    border: 1px solid var(--primary) !important;
+    border-radius: 9px !important;
+    font-weight: 650;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.stButton > button p,
+.stButton > button span { color: #FFFFFF !important; }
+.stButton > button:hover {
+    background: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
+}
+.stButton > button:active { transform: translateY(1px); }
+
+/* 10. ALERTS — readable in light and dark themes */
+[data-testid="stAlert"] {
+    background: #E8F1FF !important;
+    border: 1px solid #B8D2F5 !important;
+    border-radius: 11px !important;
+    color: #19324D !important;
+}
+[data-testid="stAlert"] *,
+[data-testid="stAlert"] p {
+    color: #19324D !important;
+    opacity: 1 !important;
+}
+[data-testid="stAlert"] svg {
+    color: #24558A !important;
+    fill: none !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] {
+    background: #20364D !important;
+    border-color: #42678B !important;
+    color: #E6F1FF !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] *,
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] p {
+    color: #E6F1FF !important;
+    opacity: 1 !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] svg {
+    color: #9CC8F5 !important;
+}
+
+/* 11. RESULT STATUS */
+.result-status {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px;
+    border-radius: 12px;
+    margin: 10px 0 20px;
+}
+.result-status h4 { margin: 0 0 4px; font-size: 16px; }
+.result-status p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.status-icon { font-size: 27px; }
+.result-status.empty {
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+}
+.result-status.pending {
+    background: var(--warning-bg);
+    border: 1px solid var(--warning);
+}
+
+/* 12. EMPTY RESULT */
+.empty-result {
+    text-align: center;
+    padding: 30px 16px;
+    background: var(--background);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    margin: 14px 0 22px;
+}
+.empty-result-icon { font-size: 43px; margin-bottom: 10px; }
+.empty-result h4 {
+    color: var(--text-primary) !important;
+    font-size: 16px;
+    margin: 5px 0;
+}
+.empty-result p {
+    color: var(--text-secondary) !important;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* 13. PRODUCT RESULT ROWS */
+.result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+.result-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-secondary);
+}
+.result-icon { font-size: 17px; }
+.result-value {
+    color: var(--text-primary);
+    font-weight: 650;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* 14. NEXT STEP PANEL */
+.next-step-panel {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 15px;
+    margin-top: 22px;
+}
+.next-step-icon { color: var(--accent); font-size: 22px; }
+.next-step-panel h4 {
+    color: var(--text-primary) !important;
+    font-size: 14px;
+    margin: 0 0 5px;
+}
+.next-step-panel p {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* 15. OCR EXPANDER */
+[data-testid="stExpander"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stExpander"] {
+    background: #10271E !important;
+    border-color: #315744 !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stExpander"] summary {
+    background: #173C2F !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stExpander"] summary * {
+    color: #FFFFFF !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stExpander"] textarea {
+    background: #193B2E !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+    border: 1px solid #426B55 !important;
+    opacity: 1 !important;
+}
+.stApp:has(.dark-theme-marker) [data-testid="stExpander"] label {
+    color: #E1EEE6 !important;
+}
+
+/* 16. RESPONSIVE */
+@media screen and (max-width: 900px) {
+    [data-testid="stMainBlockContainer"],
+    .block-container {
+        padding: 1rem 1.2rem 2rem !important;
+    }
+    .page-heading h1 { font-size: 28px; }
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 16px !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+    }
+}
+@media screen and (max-width: 600px) {
+    [data-testid="stMainBlockContainer"],
+    .block-container {
+        padding: 0.75rem 0.75rem 1.5rem !important;
+    }
+    .page-heading { margin-bottom: 18px !important; }
+    .page-heading h1 { font-size: 24px; }
+    .page-heading p { font-size: 13px; line-height: 1.5; }
+    .brand-name { font-size: 22px; }
+    .panel-heading { font-size: 17px; }
+    .result-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .result-value {
+        text-align: left;
+        padding-left: 27px;
+    }
+    .stButton > button { width: 100%; min-height: 46px; }
+    .stTabs [data-baseweb="tab"] { padding: 10px 8px; font-size: 12px; }
+}
+
+/* 17. SCROLLBAR */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--background); }
+::-webkit-scrollbar-thumb {
+    background: #668B75;
+    border-radius: 20px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #668B75 var(--background);
+}
+
+
+/* =========================================
+   LIGHT MODE - VERIFICATION ALERT
+========================================= */
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stAlert"] {
+    background: #FFF5DF !important;
+    border: 1px solid #E8C879 !important;
+    border-radius: 12px !important;
+    color: #684B12 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stAlert"] * {
+    color: #684B12 !important;
+    opacity: 1 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stAlert"] svg {
+    color: #B78319 !important;
+    fill: none !important;
+}
+
+/* =========================================
+   LIGHT MODE - FILE UPLOADER
+========================================= */
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] {
+    background: #FFFFFF !important;
+    color: #26382D !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] section,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploaderDropzone"] {
+    background: #F7FAF8 !important;
+    border: 1px dashed #B8CEC0 !important;
+    border-radius: 12px !important;
+    color: #26382D !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] p,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] span,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] small,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] label {
+    color: #40564A !important;
+    opacity: 1 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] button {
+    background: #E7F2EA !important;
+    color: #075638 !important;
+    border: 1px solid #B8CEC0 !important;
+    border-radius: 8px !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] button * {
+    color: #075638 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] svg {
+    color: #16834D !important;
+}
+
+
+
+/* =========================================
+   MEDIVERIFY - LIGHT MODE FINAL FIXES
+========================================= */
+
+/* Verification alert */
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stAlert"],
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stAlert"] > div {
+    background-color: #FFF5DF !important;
+    background-image: none !important;
+    border: 1px solid #E8C879 !important;
+    color: #684B12 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stAlert"] * {
+    color: #684B12 !important;
+    -webkit-text-fill-color: #684B12 !important;
+    opacity: 1 !important;
+}
+
+/* Uploaded file area */
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] {
+    background: #FFFFFF !important;
+    color: #26382D !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploaderDropzone"] {
+    background: #F7FAF8 !important;
+    border: 1px dashed #B8CEC0 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploaderFile"] {
+    background: #FFFFFF !important;
+    border: 1px solid #B8CEC0 !important;
+    border-radius: 9px !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploaderFile"] *,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploaderFile"] p,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploaderFile"] span {
+    color: #173C2F !important;
+    -webkit-text-fill-color: #173C2F !important;
+    opacity: 1 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stFileUploader"] button {
+    background: #E7F2EA !important;
+    color: #075638 !important;
+    border: 1px solid #B8CEC0 !important;
+}
+
+/* OCR text area - Light mode */
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stTextArea"] textarea {
+    background: #FFFFFF !important;
+    color: #26382D !important;
+    -webkit-text-fill-color: #26382D !important;
+    border: 1px solid #B8CEC0 !important;
+    opacity: 1 !important;
+    caret-color: #075638 !important;
+}
+
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stTextArea"] label,
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stTextArea"] p {
+    color: #40564A !important;
+    -webkit-text-fill-color: #40564A !important;
+}
+
+/* Disabled textarea must remain readable */
+.stApp:not(:has(.dark-theme-marker)) [data-testid="stTextArea"] textarea:disabled {
+    color: #26382D !important;
+    -webkit-text-fill-color: #26382D !important;
+    opacity: 1 !important;
+}
+
+
+/* =========================================
+   LIGHT MODE - OCR EXPANDER HEADER FIX
+========================================= */
+
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stExpander"] details > summary {
+    background-color: #F1F6F2 !important;
+    background-image: none !important;
+    color: #173C2F !important;
+    border: 1px solid #D5E2D8 !important;
+    opacity: 1 !important;
+    transition: background-color 0.2s ease !important;
+}
+
+/* Keep the header readable when hovered */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stExpander"] details > summary:hover {
+    background-color: #E4F0E7 !important;
+    color: #075638 !important;
+}
+
+/* Fix header text and icons in both states */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stExpander"] details > summary * {
+    color: #173C2F !important;
+    -webkit-text-fill-color: #173C2F !important;
+    opacity: 1 !important;
+}
+
+/* Prevent dark backgrounds on the header's inner elements */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stExpander"] details > summary > div {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+
+/* Keep the expanded content white */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stExpander"] details > div {
+    background-color: #FFFFFF !important;
+    color: #26382D !important;
+}
+
+
+/* =========================================
+   UPLOADED FILE CHIP - LIGHT MODE
+========================================= */
+
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stFileChip"] {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #B8CEC0 !important;
+    border-radius: 12px !important;
+}
+
+/* Uploaded filename */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stFileChip"] .stFileChipName,
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stFileChip"] .stFileChipName * {
+    color: #173C2F !important;
+    -webkit-text-fill-color: #173C2F !important;
+    opacity: 1 !important;
+}
+
+/* File chip icons and buttons */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stFileChip"] button,
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stFileChip"] svg {
+    color: #075638 !important;
+    fill: #075638 !important;
+}
+
+/* Hover state */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stFileChip"]:hover {
+    background: #F1F6F2 !important;
+    background-color: #F1F6F2 !important;
+}
+
+/* =========================================
+   DARK MODE - VERIFICATION ALERT FIX
+========================================= */
+
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"],
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] > div {
+    background: #20364D !important;
+    background-color: #20364D !important;
+    background-image: none !important;
+    border: 1px solid #42678B !important;
+    color: #E6F1FF !important;
+}
+
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] *,
+.stApp:has(.dark-theme-marker) [data-testid="stAlert"] p {
+    color: #E6F1FF !important;
+    -webkit-text-fill-color: #E6F1FF !important;
+    opacity: 1 !important;
+}
+
+/* =========================================
+   DARK MODE - UPLOADED FILE CHIP FIX
+========================================= */
+
+.stApp:has(.dark-theme-marker) [data-testid="stFileChip"] {
+    background: #19271F !important;
+    background-color: #19271F !important;
+    border: 1px solid #486B55 !important;
+    border-radius: 12px !important;
+}
+
+.stApp:has(.dark-theme-marker) [data-testid="stFileChip"] .stFileChipName,
+.stApp:has(.dark-theme-marker) [data-testid="stFileChip"] .stFileChipName * {
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+    opacity: 1 !important;
+}
+
+.stApp:has(.dark-theme-marker) [data-testid="stFileChip"] button,
+.stApp:has(.dark-theme-marker) [data-testid="stFileChip"] svg {
+    color: #58C98D !important;
+    fill: #58C98D !important;
+}
+
+/* =========================================
+   18. SCAN HISTORY PAGE
+   LIGHT AND DARK THEME
+========================================= */
+
+/* PAGE HEADING */
+.history-heading {
+    margin-bottom: 24px;
+}
+
+.history-heading h1 {
+    color: var(--text-primary) !important;
+    font-size: 34px;
+    font-weight: 750;
+    letter-spacing: -1px;
+    margin-bottom: 5px;
+}
+
+.history-heading p {
+    color: var(--text-secondary) !important;
+    font-size: 14px;
+}
+
+/* SUMMARY CARDS */
+.history-stat {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    min-height: 105px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.history-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.history-stat-label {
+    color: var(--text-secondary) !important;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.history-stat-value {
+    color: var(--text-primary);
+    font-size: 27px;
+    font-weight: 750;
+}
+
+/* TABLE CONTAINER */
+.history-table {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+/* DATAFRAME BASE */
+[data-testid="stDataFrame"] {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 11px !important;
+    overflow: hidden !important;
+}
+
+/* GLIDE DATA GRID THEME VARIABLES */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stDataFrame"] {
+    --gdg-bg-cell: #FFFFFF;
+    --gdg-bg-cell-medium: #F5F8F6;
+    --gdg-bg-cell-light: #EDF3EF;
+    --gdg-bg-header: #F1F6F2;
+    --gdg-text-dark: #17251D;
+    --gdg-text-medium: #52665A;
+    --gdg-text-light: #718078;
+    --gdg-border-color: #E2EAE4;
+    --gdg-accent-color: #16834D;
+    --gdg-accent-light: #E7F7ED;
+}
+
+.stApp:has(.dark-theme-marker)
+[data-testid="stDataFrame"] {
+    background: #19271F !important;
+    border-color: #34483B !important;
+
+    --gdg-bg-cell: #19271F;
+    --gdg-bg-cell-medium: #203329;
+    --gdg-bg-cell-light: #263C30;
+    --gdg-bg-header: #22382B;
+    --gdg-text-dark: #E9F1EB;
+    --gdg-text-medium: #C2D2C7;
+    --gdg-text-light: #A4B5A9;
+    --gdg-border-color: #34483B;
+    --gdg-accent-color: #58C98D;
+    --gdg-accent-light: #244B36;
+}
+
+/* SEARCH AND FILTER LABELS */
+.history-filter label,
+.stApp [data-testid="stTextInput"] label,
+.stApp [data-testid="stSelectbox"] label {
+    color: var(--text-secondary) !important;
+    font-weight: 600 !important;
+}
+
+/* LIGHT MODE SEARCH INPUT */
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stTextInput"] input {
+    background: #FFFFFF !important;
+    color: #17251D !important;
+    -webkit-text-fill-color: #17251D !important;
+    border: 1px solid #D5E2D8 !important;
+    border-radius: 10px !important;
+}
+
+.stApp:not(:has(.dark-theme-marker))
+[data-testid="stTextInput"] input::placeholder {
+    color: #718078 !important;
+    -webkit-text-fill-color: #718078 !important;
+    opacity: 1 !important;
+}
+
+/* DARK MODE SEARCH INPUT */
+.stApp:has(.dark-theme-marker)
+[data-testid="stTextInput"] input {
+    background: #19271F !important;
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+    border: 1px solid #486B55 !important;
+    border-radius: 10px !important;
+    caret-color: #58C98D !important;
+}
+
+.stApp:has(.dark-theme-marker)
+[data-testid="stTextInput"] input::placeholder {
+    color: #A4B5A9 !important;
+    -webkit-text-fill-color: #A4B5A9 !important;
+    opacity: 1 !important;
+}
+
+/* DARK MODE FILTER */
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] > div > div {
+    background: #19271F !important;
+    color: #E9F1EB !important;
+    border-color: #486B55 !important;
+}
+
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] svg {
+    color: #58C98D !important;
+}
+
+/* HISTORY SECTION SPACING */
+.history-actions {
+    margin-top: 20px;
+}
+
+.history-actions .stButton > button {
+    border-radius: 10px !important;
+}
+
+/* DARK MODE SUMMARY CARDS */
+.stApp:has(.dark-theme-marker) .history-stat {
+    background: #19271F !important;
+    border-color: #34483B !important;
+}
+
+.stApp:has(.dark-theme-marker) .history-stat-label {
+    color: #A4B5A9 !important;
+}
+
+/* MOBILE RESPONSIVENESS */
+@media screen and (max-width: 600px) {
+    .history-heading h1 {
+        font-size: 26px;
+    }
+
+    .history-stat {
+        padding: 13px;
+        min-height: 85px;
+    }
+
+    .history-stat-value {
+        font-size: 23px;
+    }
+}
+
+/* =========================================
+   SCAN HISTORY - STREAMLIT DROPDOWN FIX
+========================================= */
+
+/* Dark mode: selected value in closed dropdown */
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [data-baseweb="select"] {
+    background-color: #19271F !important;
+    border-color: #486B55 !important;
+}
+
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [data-baseweb="select"] * {
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+}
+
+/* Dark mode: opened menu rendered outside the app container */
+body:has(.dark-theme-marker) [data-baseweb="popover"],
+body:has(.dark-theme-marker) [data-baseweb="popover"] > div,
+body:has(.dark-theme-marker) [data-baseweb="menu"],
+body:has(.dark-theme-marker) ul[role="listbox"] {
+    background: #19271F !important;
+    background-color: #19271F !important;
+    border: 1px solid #486B55 !important;
+}
+
+/* Every dropdown option */
+body:has(.dark-theme-marker) [role="option"],
+body:has(.dark-theme-marker) [role="option"] > div {
+    background: #19271F !important;
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+}
+
+/* Hover and selected option */
+body:has(.dark-theme-marker) [role="option"]:hover,
+body:has(.dark-theme-marker) [role="option"][aria-selected="true"] {
+    background: #294735 !important;
+    color: #FFFFFF !important;
+}
+
+/* Text inside dropdown options */
+body:has(.dark-theme-marker) [role="option"] *,
+body:has(.dark-theme-marker) [role="listbox"] * {
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+}
+
+/* Light mode: preserve white dropdown */
+body:not(:has(.dark-theme-marker)) [data-baseweb="popover"],
+body:not(:has(.dark-theme-marker)) [role="listbox"] {
+    background: #FFFFFF !important;
+    color: #173C2F !important;
+}
+
+/* FIX: Selected verdict text in dark mode */
+
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [role="combobox"],
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [role="combobox"] *,
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [data-baseweb="select"] span {
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+    opacity: 1 !important;
+}
+
+/* Keep the dropdown arrow green */
+.stApp:has(.dark-theme-marker)
+[data-testid="stSelectbox"] [role="combobox"] svg {
+    color: #58C98D !important;
+    fill: #58C98D !important;
+}
+
+/* =========================================
+   DARK MODE - HISTORY TABLE HEADER
+========================================= */
+
+/* Header background */
+.stApp:has(.dark-theme-marker)
+[data-testid="stDataFrame"] canvas {
+    color-scheme: dark !important;
+}
+
+/* Force the dataframe header area to blend with dark theme */
+.stApp:has(.dark-theme-marker)
+[data-testid="stDataFrame"] {
+    background-color: #19271F !important;
+}
+
+/* Keep the table wrapper dark */
+.stApp:has(.dark-theme-marker)
+[data-testid="stDataFrame"] > div {
+    background-color: #19271F !important;
+    border-color: #34483B !important;
+}
+
+/* History HTML table */
+.history-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.history-html-table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: collapse;
+    table-layout: auto;
+    background: var(--surface);
+    color: var(--text-primary);
+}
+
+.history-html-table th,
+.history-html-table td {
+    padding: 14px 16px;
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    border: 1px solid var(--border);
+}
+
+.history-html-table th {
+    background: var(--surface-hover) !important;
+    color: var(--text-primary) !important;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.history-html-table td {
+    background: var(--surface) !important;
+    color: var(--text-primary) !important;
+    font-size: 13px;
+}
+
+.history-html-table tbody tr:hover td {
+    background: var(--surface-hover) !important;
+}
+
+@media screen and (max-width: 768px) {
+    .history-html-table {
+        min-width: 1000px;
+    }
+
+    .history-html-table th,
+    .history-html-table td {
+        padding: 11px 12px;
+        font-size: 12px;
+    }
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded');
+
+.material-symbols-rounded {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    color: #718078;
+}
+
+
+
+/* =====================================
+   NAFVERIFY - SCAN HISTORY TABLE
+===================================== */
+
+.history-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.history-html-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.history-html-table th {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+    font-weight: 600;
+    text-align: left;
+    padding: 13px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.history-html-table td {
+    padding: 12px 10px;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.history-html-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* Column widths */
+.history-html-table th:nth-child(1),
+.history-html-table td:nth-child(1) {
+    width: 15%;
+}
+
+.history-html-table th:nth-child(2),
+.history-html-table td:nth-child(2) {
+    width: 13%;
+}
+
+.history-html-table th:nth-child(3),
+.history-html-table td:nth-child(3) {
+    width: 12%;
+}
+
+.history-html-table th:nth-child(4),
+.history-html-table td:nth-child(4) {
+    width: 20%;
+}
+
+.history-html-table th:nth-child(5),
+.history-html-table td:nth-child(5) {
+    width: 18%;
+}
+
+.history-html-table th:nth-child(6),
+.history-html-table td:nth-child(6) {
+    width: 22%;
+}
+
+/* Subtle row hover */
+.history-html-table tbody tr:hover {
+    background: var(--surface-hover);
+}
+
+/* Smaller screens */
+@media (max-width: 900px) {
+    .history-html-table {
+        font-size: 11px;
+    }
+
+    .history-html-table th,
+    .history-html-table td {
+        padding: 9px 6px;
+    }
+}
