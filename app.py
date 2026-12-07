@@ -12,6 +12,7 @@ from ui.reporting import show_report_button
 from ui.nafdac_info import show_nafdac_info
 from ui.report_page import show_report_page
 from ui.about import show_about
+import traceback
 
 # Set to True when Groups A and B are integrated
 INTEGRATION_READY = True
@@ -334,6 +335,7 @@ def process_verification(image=None, manual_nrn=None, source=None):
     except Exception as error:
 
         print(f"MediVerify Error: {error}")
+        traceback.print_exc()
         st.session_state.verification_error = "unexpected"
 
 
