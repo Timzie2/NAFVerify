@@ -1,4 +1,3 @@
-
 streamlit==1.67.0
 pandas
 numpy
@@ -6,3 +5,4 @@ Pillow
 requests
 rapidfuzz>=3.0
 rapidocr-onnxruntime==1.4.4
+opencv-python-headless
