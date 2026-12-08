@@ -14,6 +14,7 @@ from ui.report_page import show_report_page
 from ui.about import show_about
 import traceback
 import re
+import html
 
 # Set to True when Groups A and B are integrated
 INTEGRATION_READY = True
@@ -885,8 +886,23 @@ if st.session_state.page == "Verify Product":
                             cleaned_ocr_text = format_ocr_text(ocr_text)
                             
                             with st.container(border=True):
-                                st.caption("CLEANED EXTRACTED TEXT")
-                                st.text(cleaned_ocr_text)
+                                st.markdown("**CLEANED EXTRACTED TEXT**")
+                                st.markdown(
+                                    f"""
+                                    <div style="
+                                    color: var(--text-color);
+                                    background-color: var(--secondary-background-color);
+                                    padding: 18px;
+                                    border-radius: 8px;
+                                    border: 1px solid var(--text-color);
+                                    font-size: 15px;
+                                    line-height: 1.8;
+                                    white-space: pre-wrap;
+                                    overflow-wrap: break-word;
+                                    ">{html.escape(cleaned_ocr_text)}</div>
+                                    """,
+                                    unsafe_allow_html=True
+                                )
                                 
                                 with st.expander("View Original Raw OCR Output"):
                                     st.text_area(
