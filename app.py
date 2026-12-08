@@ -13,6 +13,7 @@ from ui.nafdac_info import show_nafdac_info
 from ui.report_page import show_report_page
 from ui.about import show_about
 import traceback
+import re
 
 # Set to True when Groups A and B are integrated
 INTEGRATION_READY = True
@@ -360,6 +361,121 @@ def result_row(icon, label, value):
         st.markdown(f"**{value}**")
 
     st.divider()
+
+
+def extract_ocr_fields(ocr_text, registration_number=None):
+
+    fields = {
+        "NAFDAC Registration Number": registration_number,
+        "Batch Number": None,
+        "Manufacturing Date": None,
+        "Expiry Date": None
+    }
+
+    if not ocr_text:
+        return fields
+
+    text = ocr_text.upper()
+    text = text.replace("：", ":")
+    text = text.replace("（", "(").replace("）", ")")
+
+    # NAFDAC number: reuse the pipeline's extracted value.
+    if not fields["NAFDAC Registration Number"]:
+        from checker.extract import extract_nrn
+        fields["NAFDAC Registration Number"] = extract_nrn(text)
+
+    # Batch number: support a value on the same or following line.
+    batch_match = re.search(
+        r"BATCH\s*(?:NO\.?|NUMBER)?\s*[:.]?\s*"
+        r"([A-Z0-9-]+)",
+        text
+    )
+
+    if batch_match:
+        value = batch_match.group(1).strip()
+        if value not in {"NO", "NUMBER"}:
+            fields["Batch Number"] = value
+
+    # Find month-year dates, including JUL-2024 and JUN-2027.
+    date_pattern = (
+        r"(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)"
+        r"[\s./-]+(20\d{2})"
+    )
+
+    # Manufacturing date: search after MFG DATE, allowing intervening text.
+    mfg_section = re.search(
+        r"MFG\.?\s*DATE(.*?)(?:EXP\.?\s*DATE|$)",
+        text,
+        re.DOTALL
+    )
+
+    if mfg_section:
+        date_match = re.search(date_pattern, mfg_section.group(1))
+        if date_match:
+            fields["Manufacturing Date"] = (
+                f"{date_match.group(1)}-{date_match.group(2)}"
+            )
+
+    # Expiry date.
+    exp_match = re.search(
+        r"(?:EXP\.?\s*DATE|EXPIRY\s*DATE|EXPIRATION\s*DATE)"
+        r".{0,40}?"
+        + date_pattern,
+        text,
+        re.DOTALL
+    )
+
+    if exp_match:
+        fields["Expiry Date"] = (
+            f"{exp_match.group(1)}-{exp_match.group(2)}"
+        )
+
+    return fields
+
+
+
+def format_ocr_text(ocr_text):
+
+    if not ocr_text:
+        return ""
+
+    text = ocr_text.replace("：", ":")
+    text = text.replace("（", "(").replace("）", ")")
+
+    lines = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+    cleaned_lines = []
+    i = 0
+
+    while i < len(lines):
+
+        line = lines[i]
+
+        # Join a standalone colon and its value to the preceding label.
+        if line in [":", "."] and cleaned_lines and i + 1 < len(lines):
+            cleaned_lines[-1] = (
+                cleaned_lines[-1] + line + " " + lines[i + 1]
+            )
+            i += 2
+            continue
+
+        # Improve spacing in common OCR-extracted phrases.
+        line = line.replace("Storebelow", "Store below")
+        line = line.replace("light &moisture", "light & moisture")
+        line = line.replace("Mfg.Date", "Mfg. Date")
+        line = line.replace("Exp.Date", "Exp. Date")
+        line = line.replace("Batch No.", "Batch No.")
+
+        cleaned_lines.append(line)
+        i += 1
+
+    return "\n".join(cleaned_lines)
+
+
 
 
 # =========================================
@@ -716,28 +832,75 @@ if st.session_state.page == "Verify Product":
 
 
 
-                        # =====================================
-            # EXTRACTED OCR TEXT
+
+            # =====================================
+            # STRUCTURED EXTRACTED OCR INFORMATION
             # =====================================
 
             if st.session_state.verification_result:
 
                 ocr_text = result.get("ocr_text", "")
 
-                with st.expander("View Extracted Text"):
+                st.markdown("#### Information Captured from Image")
 
-                    if ocr_text:
-                        st.text_area(
-                            "Text detected from medicine image",
-                            value=ocr_text,
-                            height=180,
-                            disabled=True
+                if ocr_text:
+
+                    ocr_fields = extract_ocr_fields(
+                        ocr_text,
+                        result.get("registration_number")
                         )
 
-                    else:
-                        st.info("No extracted text is available.")
+                    with st.container(border=True):
 
-                                    # =====================================
+                        st.caption("INFORMATION DETECTED BY OCR")
+
+                        col1, col2 = st.columns(2)
+
+                        with col1:
+                            st.markdown("**NAFDAC Registration Number**")
+                            st.write(
+                                ocr_fields["NAFDAC Registration Number"]
+                                or "Not detected"
+                            )
+
+                            st.markdown("**Manufacturing Date**")
+                            st.write(
+                                ocr_fields["Manufacturing Date"]
+                                or "Not detected"
+                            )
+
+                        with col2:
+                            st.markdown("**Batch Number**")
+                            st.write(
+                                ocr_fields["Batch Number"]
+                                or "Not detected"
+                            )
+
+                            st.markdown("**Expiry Date**")
+                            st.write(
+                                ocr_fields["Expiry Date"]
+                                or "Not detected"
+                            )
+                            
+                            cleaned_ocr_text = format_ocr_text(ocr_text)
+                            
+                            with st.container(border=True):
+                                st.caption("CLEANED EXTRACTED TEXT")
+                                st.text(cleaned_ocr_text)
+                                
+                                with st.expander("View Original Raw OCR Output"):
+                                    st.text_area(
+                                        "Original OCR Output",
+                                        value=ocr_text,
+                                        height=180,
+                                        disabled=True
+                                        )
+
+                else:
+                    st.info("No extracted text is available.")
+
+
+            # =====================================
             # CORRECT REGISTRATION NUMBER
             # =====================================
 
