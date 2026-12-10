@@ -1329,3 +1329,139 @@ body:not(:has(.dark-theme-marker)) [role="listbox"] {
         padding: 9px 6px;
     }
 }
+
+/* =========================================
+   GLOBAL LIGHT MODE - SELECTBOX FIX
+   Base Web and React Aria compatibility
+========================================= */
+
+/* Closed dropdown background */
+body:not(:has(.dark-theme-marker))
+[data-testid="stSelectbox"] [data-baseweb="select"],
+body:not(:has(.dark-theme-marker))
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+body:not(:has(.dark-theme-marker))
+.react-aria-ComboBox [role="group"] {
+    background: #FFFFFF !important;
+    color: #17251D !important;
+    border-color: #D5E2D8 !important;
+}
+
+/* Selected value and input text */
+body:not(:has(.dark-theme-marker))
+[data-testid="stSelectbox"] [data-baseweb="select"] *,
+body:not(:has(.dark-theme-marker))
+.react-aria-ComboBox input[role="combobox"] {
+    color: #17251D !important;
+    -webkit-text-fill-color: #17251D !important;
+}
+
+/* React Aria input background */
+body:not(:has(.dark-theme-marker))
+.react-aria-ComboBox input[role="combobox"] {
+    background: transparent !important;
+}
+
+/* Dropdown arrow */
+body:not(:has(.dark-theme-marker))
+[data-testid="stSelectbox"] svg {
+    color: #075638 !important;
+    fill: #075638 !important;
+}
+
+/* React Aria dropdown button */
+body:not(:has(.dark-theme-marker))
+.react-aria-ComboBox button {
+    background: transparent !important;
+    color: #075638 !important;
+}
+
+/* Opened dropdown menu */
+body:not(:has(.dark-theme-marker))
+[data-baseweb="menu"],
+body:not(:has(.dark-theme-marker))
+[role="listbox"] {
+    background: #FFFFFF !important;
+    color: #17251D !important;
+    border-color: #D5E2D8 !important;
+}
+
+/* Individual dropdown options */
+body:not(:has(.dark-theme-marker))
+[role="listbox"] [role="option"] {
+    background: #FFFFFF !important;
+    color: #17251D !important;
+    -webkit-text-fill-color: #17251D !important;
+}
+
+/* Text inside dropdown options */
+body:not(:has(.dark-theme-marker))
+[role="listbox"] [role="option"] * {
+    color: #17251D !important;
+    -webkit-text-fill-color: #17251D !important;
+}
+
+/* Hovered, focused and selected options */
+body:not(:has(.dark-theme-marker))
+[role="listbox"] [role="option"]:hover,
+body:not(:has(.dark-theme-marker))
+[role="listbox"] [role="option"][data-focused],
+body:not(:has(.dark-theme-marker))
+[role="listbox"] [role="option"][aria-selected="true"] {
+    background: #EDF6F0 !important;
+    color: #075638 !important;
+}
+
+
+/* =========================================
+   GLOBAL DARK MODE - REACT ARIA SELECTBOX
+========================================= */
+
+/* Closed dropdown background */
+body:has(.dark-theme-marker)
+.react-aria-ComboBox [role="group"] {
+    background: #19271F !important;
+    color: #E9F1EB !important;
+    border-color: #486B55 !important;
+}
+
+/* Selected value and input text */
+body:has(.dark-theme-marker)
+.react-aria-ComboBox input[role="combobox"] {
+    background: transparent !important;
+    color: #E9F1EB !important;
+    -webkit-text-fill-color: #E9F1EB !important;
+}
+
+/* Dropdown button */
+body:has(.dark-theme-marker)
+.react-aria-ComboBox button {
+    background: transparent !important;
+    color: #58C98D !important;
+}
+
+/* Dropdown arrow */
+body:has(.dark-theme-marker)
+.react-aria-ComboBox button svg {
+    color: #58C98D !important;
+    fill: #58C98D !important;
+}
+
+/* Opened dropdown menu */
+body:has(.dark-theme-marker)
+[role="listbox"] {
+    background: #19271F !important;
+    color: #E9F1EB !important;
+    border-color: #486B55 !important;
+}
+
+/* Hovered, focused and selected options */
+body:has(.dark-theme-marker)
+[role="listbox"] [role="option"]:hover,
+body:has(.dark-theme-marker)
+[role="listbox"] [role="option"][data-focused],
+body:has(.dark-theme-marker)
+[role="listbox"] [role="option"][aria-selected="true"] {
+    background: #294735 !important;
+    color: #E9F1EB !important;
+}
