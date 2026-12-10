@@ -397,39 +397,117 @@ def extract_ocr_fields(ocr_text, registration_number=None):
         if value not in {"NO", "NUMBER"}:
             fields["Batch Number"] = value
 
-    # Find month-year dates, including JUL-2024 and JUN-2027.
+        # Supported month names
+    months = [
+        "JAN", "FEB", "MAR", "APR",
+        "MAY", "JUN", "JUL", "AUG",
+        "SEP", "OCT", "NOV", "DEC"
+    ]
+
+    # Support textual and numerical month-year formats
     date_pattern = (
-        r"(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)"
-        r"[\s./-]+(20\d{2})"
+        r"(?<![\w/.-])"
+        r"(?P<month>JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC"
+        r"|0[1-9]|1[0-2]|[1-9])"
+        r"[\s./-]+"
+        r"(?P<year>20\d{2}|\d{2})"
+        r"(?![\w/.-])"
     )
 
-    # Manufacturing date: search after MFG DATE, allowing intervening text.
-    mfg_section = re.search(
-        r"MFG\.?\s*DATE(.*?)(?:EXP\.?\s*DATE|$)",
-        text,
-        re.DOTALL
+    # Normalize detected dates to MMM-YYYY
+    def normalize_date(match):
+
+        month = match.group("month")
+        year = match.group("year")
+
+        if month.isdigit():
+            month = months[int(month) - 1]
+
+        if len(year) == 2:
+            year = "20" + year
+
+        return f"{month}-{year}"
+
+    # Recognize manufacturing and expiry labels
+    label_pattern = (
+        r"(?P<mfg>\b(?:MFG|MFD|MANUFACTURING|MANUFACTURE)"
+        r"\.?\s*(?:DATE\b)?)"
+        r"|"
+        r"(?P<exp>\b(?:EXPIRATION|EXPIRY|EXP)"
+        r"\.?\s*(?:DATE\b)?)"
     )
 
-    if mfg_section:
-        date_match = re.search(date_pattern, mfg_section.group(1))
+    labels = list(re.finditer(label_pattern, text))
+
+    # Search within each date label's section
+    for index, label in enumerate(labels):
+
+        start = label.end()
+
+        end = (
+            labels[index + 1].start()
+            if index + 1 < len(labels)
+            else len(text)
+        )
+
+        section = text[start:min(end, start + 80)]
+
+        date_match = re.search(date_pattern, section)
+
         if date_match:
-            fields["Manufacturing Date"] = (
-                f"{date_match.group(1)}-{date_match.group(2)}"
+
+            field = (
+                "Manufacturing Date"
+                if label.group("mfg")
+                else "Expiry Date"
             )
 
-    # Expiry date.
-    exp_match = re.search(
-        r"(?:EXP\.?\s*DATE|EXPIRY\s*DATE|EXPIRATION\s*DATE)"
-        r".{0,40}?"
-        + date_pattern,
-        text,
-        re.DOTALL
-    )
+            if fields[field] is None:
+                fields[field] = normalize_date(date_match)
 
-    if exp_match:
-        fields["Expiry Date"] = (
-            f"{exp_match.group(1)}-{exp_match.group(2)}"
-        )
+    # Handle expiry dates appearing before their label
+    if fields["Expiry Date"] is None:
+
+        for index, label in enumerate(labels):
+
+            if not label.group("exp") or index == 0:
+                continue
+
+            previous_label = labels[index - 1]
+
+            if not previous_label.group("mfg"):
+                continue
+
+            section = text[
+                previous_label.end():label.start()
+            ]
+
+            dates = list(re.finditer(date_pattern, section))
+
+            if len(dates) == 2:
+
+                manufacturing = normalize_date(dates[0])
+                expiry = normalize_date(dates[1])
+
+                if fields["Manufacturing Date"] != manufacturing:
+                    continue
+
+                mfg_month, mfg_year = manufacturing.split("-")
+                exp_month, exp_year = expiry.split("-")
+
+                mfg_value = (
+                    int(mfg_year),
+                    months.index(mfg_month) + 1
+                )
+
+                exp_value = (
+                    int(exp_year),
+                    months.index(exp_month) + 1
+                )
+
+                if exp_value > mfg_value:
+                    fields["Expiry Date"] = expiry
+                    break
 
     return fields
 
@@ -882,35 +960,35 @@ if st.session_state.page == "Verify Product":
                                 ocr_fields["Expiry Date"]
                                 or "Not detected"
                             )
-                            
-                            cleaned_ocr_text = format_ocr_text(ocr_text)
-                            
-                            with st.container(border=True):
-                                st.markdown("**CLEANED EXTRACTED TEXT**")
-                                st.markdown(
-                                    f"""
-                                    <div style="
-                                    color: var(--text-color);
-                                    background-color: var(--secondary-background-color);
-                                    padding: 18px;
-                                    border-radius: 8px;
-                                    border: 1px solid var(--text-color);
-                                    font-size: 15px;
-                                    line-height: 1.8;
-                                    white-space: pre-wrap;
-                                    overflow-wrap: break-word;
-                                    ">{html.escape(cleaned_ocr_text)}</div>
-                                    """,
-                                    unsafe_allow_html=True
+
+                        cleaned_ocr_text = format_ocr_text(ocr_text)
+
+                        with st.container(border=True):
+                            st.markdown("**CLEANED EXTRACTED TEXT**")
+                            st.markdown(
+                                f"""
+                                <div style="
+                                color: var(--text-color);
+                                background-color: var(--secondary-background-color);
+                                padding: 18px;
+                                border-radius: 8px;
+                                border: 1px solid var(--text-color);
+                                font-size: 15px;
+                                line-height: 1.8;
+                                white-space: pre-wrap;
+                                overflow-wrap: break-word;
+                                ">{html.escape(cleaned_ocr_text)}</div>
+                                """,
+                                unsafe_allow_html=True
+                            )
+
+                            with st.expander("View Original Raw OCR Output"):
+                                st.text_area(
+                                    "Original OCR Output",
+                                    value=ocr_text,
+                                    height=180,
+                                    disabled=True
                                 )
-                                
-                                with st.expander("View Original Raw OCR Output"):
-                                    st.text_area(
-                                        "Original OCR Output",
-                                        value=ocr_text,
-                                        height=180,
-                                        disabled=True
-                                        )
 
                 else:
                     st.info("No extracted text is available.")

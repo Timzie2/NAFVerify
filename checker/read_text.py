@@ -28,7 +28,7 @@ def _get_engine():
             text_recognition_model_name="PP-OCRv5_mobile_rec",
             use_doc_orientation_classify=False,
             use_doc_unwarping=False,
-            use_textline_orientation=False
+            use_textline_orientation=False,
         )
 
     return _engine
@@ -59,7 +59,16 @@ def read_text(image_path, try_rotations=True):
     with Image.open(image_path) as source:
         img = ImageOps.exif_transpose(source).convert("RGB")
 
-    # Process the original image first
+    # Limit image dimensions to reduce OCR resource usage
+    max_dimension = 1600
+
+    if max(img.size) > max_dimension:
+        img.thumbnail(
+            (max_dimension, max_dimension),
+            Image.Resampling.LANCZOS
+        )
+
+    # Process the optimized image first
     best = _read(img)
 
     if not try_rotations:
