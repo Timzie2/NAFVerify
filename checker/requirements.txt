@@ -1,3 +1,9 @@
 rapidfuzz>=3.0
 requests>=2.28
+numpy
+Pillow
+paddlepaddle==3.2.2
+paddleocr==3.3.2
+paddlex==3.3.13
+opencv-contrib-python==4.10.0.84
 pytest>=8.0

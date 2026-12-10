@@ -1,46 +1,99 @@
+
 """=== OCR (photo -> text) === read_text.py
 
-read_text(image_path) -> all text found in the photo, as one string.
+Extracts text from product packaging using official PaddleOCR
+with PP-OCRv5 Mobile detection and recognition models.
 
-Uses RapidOCR (PaddleOCR models running on ONNX, no big install). If a pack
-photo is sideways, the image is tried in all four rotations and the one that
-reads the most text wins.
+Supports image rotation and returns extracted text as a string.
 """
+
 from PIL import Image, ImageOps
 import numpy as np
+
+from checker.extract import extract_nrn
 
 _engine = None
 
 
+# Initialize PaddleOCR once and reuse the engine
 def _get_engine():
     global _engine
+
     if _engine is None:
-        from rapidocr_onnxruntime import RapidOCR
-        _engine = RapidOCR()
+        from paddleocr import PaddleOCR
+
+        _engine = PaddleOCR(
+            device="cpu",
+            text_detection_model_name="PP-OCRv5_mobile_det",
+            text_recognition_model_name="PP-OCRv5_mobile_rec",
+            use_doc_orientation_classify=False,
+            use_doc_unwarping=False,
+            use_textline_orientation=False
+        )
+
     return _engine
 
 
+# Extract text from a single image
 def _read(img):
-    result, _ = _get_engine()(np.array(img))
-    if not result:
-        return ""
-    # result rows: [box, text, confidence]; order top-to-bottom, left-to-right
-    rows = sorted(result, key=lambda r: (round(r[0][0][1] / 25), r[0][0][0]))
-    return "\n".join(r[1] for r in rows)
+
+    image = np.array(img)
+
+    # Convert RGB to BGR for PaddleOCR
+    image = image[:, :, ::-1].copy()
+
+    results = _get_engine().predict(image)
+
+    extracted_lines = []
+
+    for result in results:
+        extracted_lines.extend(result["rec_texts"])
+
+    return "\n".join(extracted_lines)
 
 
+
+# Extract text with adaptive rotation handling
 def read_text(image_path, try_rotations=True):
-    img = ImageOps.exif_transpose(Image.open(image_path)).convert("RGB")
+
+    with Image.open(image_path) as source:
+        img = ImageOps.exif_transpose(source).convert("RGB")
+
+    # Process the original image first
+    best = _read(img)
+
     if not try_rotations:
-        return _read(img)
-    best = ""
-    for angle in (0, 90, 180, 270):
-        text = _read(img.rotate(angle, expand=True))
-        if len(text) > len(best):
+        return best
+
+    # Return early if sufficient text and a registration
+    # number have been detected
+    if extract_nrn(best) and len(best.strip()) >= 100:
+        return best
+
+    # Try alternative rotations when necessary
+    for angle in (90, 180, 270):
+
+        rotated_image = img.rotate(angle, expand=True)
+
+        text = _read(rotated_image)
+
+        if extract_nrn(text):
+            if not extract_nrn(best) or len(text) > len(best):
+                best = text
+
+        elif not extract_nrn(best) and len(text) > len(best):
             best = text
+
+        # Stop when sufficient information is detected
+        if extract_nrn(best) and len(best.strip()) >= 100:
+            break
+
     return best
 
 
+
+# Allow independent OCR testing
 if __name__ == "__main__":
     import sys
+
     print(read_text(sys.argv[1]))

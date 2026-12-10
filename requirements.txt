@@ -4,5 +4,7 @@ numpy
 Pillow
 requests
 rapidfuzz>=3.0
-rapidocr-onnxruntime==1.4.4
-opencv-python-headless
+paddlepaddle==3.2.2
+paddleocr==3.3.2
+paddlex==3.3.13
+opencv-contrib-python==4.10.0.84
