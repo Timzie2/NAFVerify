@@ -1,5 +1,6 @@
-
 import streamlit as st
+
+from ui.verification_results import render_alert
 
 
 def show_about():
@@ -7,9 +8,10 @@ def show_about():
     st.markdown("# :material/shield: About NAFVerify")
 
     st.write(
-        "NAFVerify is an independent product verification application "
-        "designed to help users check product registration information "
-        "against available NAFDAC records."
+        "NAFVerify is an independent OCR-powered product "
+        "registration verification application designed to "
+        "help users assess product packaging against "
+        "available NAFDAC registration records."
     )
 
     st.divider()
@@ -17,9 +19,16 @@ def show_about():
     st.subheader("Our Project")
 
     st.write(
-        "NAFVerify aims to make product registration checks more "
-        "accessible by combining image-based text extraction, "
-        "registration record lookup and an easy-to-use interface."
+        "NAFVerify combines deep learning-based optical "
+        "character recognition, structured information "
+        "extraction, registration record retrieval and "
+        "evidence-based verification decisions."
+    )
+
+    st.write(
+        "The application aims to make registration checks "
+        "more accessible while helping users identify "
+        "potential packaging discrepancies and safety concerns."
     )
 
     st.divider()
@@ -27,12 +36,14 @@ def show_about():
     st.subheader("Project Objectives")
 
     st.markdown("""
-    - Make NAFDAC product registration checks easier.
-    - Extract NAFDAC registration numbers from product images.
-    - Compare product information with available registration records.
-    - Help users identify registration mismatches.
-    - Maintain a history of verification attempts.
-    - Provide a way to prepare reports about suspicious products.
+    - Simplify access to available NAFDAC registration records.
+    - Extract structured information from product packaging.
+    - Support verification using multiple product images.
+    - Compare detected evidence against registration records.
+    - Identify conflicting packaging information.
+    - Assess registration validity and physical product expiry.
+    - Provide understandable results and recommended actions.
+    - Support scan history and suspicious product reporting.
     """)
 
     st.divider()
@@ -40,58 +51,231 @@ def show_about():
     st.subheader("Key Features")
 
     features = [
-        (":material/photo_camera:", "Image Scanning",
-         "Upload or capture product packaging."),
-        (":material/search:", "Registration Lookup",
-         "Check available NAFDAC registration records."),
-        (":material/verified:", "Verification Results",
-         "Display the outcome of registration checks."),
-        (":material/history:", "Scan History",
-         "Review previous verification attempts."),
-        (":material/report_problem:", "Product Reporting",
-         "Prepare reports about suspicious products."),
-        (":material/menu_book:", "NAFDAC Information",
-         "Learn about product registration and safety.")
+        (
+            "photo_camera",
+            "Multiple Image Verification",
+            "Upload up to two images of the same product "
+            "or capture an image using your camera."
+        ),
+        (
+            "document_scanner",
+            "Intelligent Text Extraction",
+            "Extract packaging text using pretrained "
+            "PaddleOCR PP-OCRv5 Mobile models."
+        ),
+        (
+            "search",
+            "Registration Record Lookup",
+            "Retrieve available product registration "
+            "information from NAFDAC Greenbook."
+        ),
+        (
+            "fact_check",
+            "Structured Evidence Comparison",
+            "Compare product identity, ingredients, strength, "
+            "dosage form and supporting packaging information."
+        ),
+        (
+            "rule",
+            "Conflict Detection",
+            "Identify conflicting registration numbers, "
+            "batch numbers and dates across submitted images."
+        ),
+        (
+            "verified",
+            "Enhanced Verification Decisions",
+            "Generate evidence-based verdicts, explanations "
+            "and registration validity assessments."
+        ),
+        (
+            "event_busy",
+            "Product Expiry Assessment",
+            "Assess detected physical expiry dates "
+            "independently of registration expiry."
+        ),
+        (
+            "description",
+            "Official Product Documentation",
+            "Access available Summary of Product "
+            "Characteristics documents."
+        ),
+        (
+            "recommend",
+            "Recommended Actions",
+            "Receive guidance based on verification "
+            "outcomes and detected warnings."
+        ),
+        (
+            "history",
+            "Scan History",
+            "Review summaries of previous verification attempts."
+        ),
+        (
+            "report_problem",
+            "Product Reporting",
+            "Prepare reports about suspicious products "
+            "for submission through appropriate channels."
+        ),
+        (
+            "contrast",
+            "Adaptive Appearance",
+            "Switch between light and dark appearance modes."
+        )
     ]
 
     for icon, title, description in features:
+
         with st.container(border=True):
-            st.markdown(f"{icon} **{title}**")
+
+            st.markdown(
+                f":material/{icon}: **{title}**"
+            )
+
             st.write(description)
 
     st.divider()
 
     st.subheader("How NAFVerify Works")
 
-    st.markdown("""
-    1. The user uploads or captures a product image.
-    2. OCR extracts relevant text from the image.
-    3. The system identifies the NAFDAC registration number.
-    4. The registration number is checked against available records.
-    5. The system displays the verification result.
-    6. The verification attempt can be saved in scan history.
-    """)
+    workflow = [
+        (
+            "Image Acquisition",
+            "Upload or capture product packaging, "
+            "or enter a registration number manually."
+        ),
+        (
+            "Image Preprocessing",
+            "Correct image orientation and resize "
+            "large images where necessary."
+        ),
+        (
+            "OCR Processing",
+            "Extract text using pretrained "
+            "PaddleOCR recognition models."
+        ),
+        (
+            "Information Extraction",
+            "Identify registration numbers, batch numbers, "
+            "dates and other packaging evidence."
+        ),
+        (
+            "Registration Lookup",
+            "Retrieve the corresponding available "
+            "NAFDAC Greenbook registration record."
+        ),
+        (
+            "Evidence Integration",
+            "Combine evidence from submitted images "
+            "and identify conflicting values."
+        ),
+        (
+            "Evidence Comparison",
+            "Compare primary and supporting packaging "
+            "information against the registration record."
+        ),
+        (
+            "Decision and Safety Assessment",
+            "Evaluate registration validity, physical expiry, "
+            "evidence sufficiency and detected discrepancies."
+        ),
+        (
+            "Results Presentation",
+            "Display verification outcomes, detailed evidence, "
+            "warnings and recommended actions."
+        ),
+        (
+            "Scan History",
+            "Store a summary of the verification attempt."
+        )
+    ]
+
+    for index, (title, description) in enumerate(
+        workflow, start=1
+    ):
+
+        st.markdown(f"**{index}. {title}**")
+
+        st.write(description)
+
+    st.divider()
+
+    st.subheader("Technology Stack")
+
+    technologies = [
+        ("Python", "Application and verification logic"),
+        ("Streamlit", "Interactive web interface"),
+        ("PaddleOCR", "Optical character recognition"),
+        ("PaddlePaddle", "Deep learning inference"),
+        ("PP-OCRv5 Mobile", "Text detection and recognition"),
+        ("OpenCV and Pillow", "Image preprocessing"),
+        ("RapidFuzz", "Text similarity comparison"),
+        ("SQLite", "Local history and registration caching"),
+        ("NAFDAC Greenbook", "Registration record source"),
+        ("Streamlit Community Cloud", "Application hosting")
+    ]
+
+    for technology, purpose in technologies:
+
+        st.markdown(f"**{technology}**")
+
+        st.caption(purpose)
 
     st.divider()
 
     st.subheader("Project Information")
 
-    st.write("**Project:** NAFVerify")
-    st.write("**Focus:** NAFDAC Product Registration Verification")
-    st.write("**Programme:** NCAIR Data Science Advanced Cohort 40")
+    with st.container(border=True):
+
+        st.write("**Project:** NAFVerify")
+
+        st.write(
+            "**Focus:** OCR-Powered Product Registration Verification"
+        )
+
+        st.write(
+            "**Programme:** NCAIR Data Science Advanced"
+        )
+
+        st.write("**Cohort:** 40")
+
+        st.write("**Group:** 4")
+
+    st.link_button(
+        "View Project on GitHub",
+        "https://github.com/Timzie2/NAFVerify",
+        icon=":material/code:",
+        width="stretch"
+    )
+
+    st.divider()
+
+    st.subheader("Acknowledgements")
+
+    st.write(
+        "Developed collaboratively by Group 4 of the "
+        "NCAIR Data Science Advanced programme, Cohort 40."
+    )
+
+    st.write(
+        "Acknowledgements to NCAIR, NITDA, project "
+        "facilitators, participating group members and "
+        "the maintainers of the open-source technologies "
+        "used in this application."
+    )
 
     st.divider()
 
     st.subheader("Disclaimer")
 
-    st.warning(
-        "NAFVerify is an independent educational project and is not "
-        "an official NAFDAC application. A matching registration "
-        "record does not guarantee that a physical product package "
-        "is genuine. Always consult NAFDAC or the appropriate "
-        "regulatory authority when in doubt."
+    render_alert(
+        "NAFVerify is an independent educational project "
+        "and is not affiliated with or endorsed by NAFDAC. "
+        "A matching registration record does not guarantee "
+        "that a physical product is genuine or safe.",
+        severity="warning"
     )
 
     st.caption(
-        "NAFVerify — Your Trusted Product Verification Platform."
+        "NAFVerify - Making product registration "
+        "information more accessible."
     )
