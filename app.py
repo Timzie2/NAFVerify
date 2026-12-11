@@ -6,6 +6,7 @@ import tempfile
 from io import BytesIO
 from PIL import Image, UnidentifiedImageError
 from pipeline import run_pipeline
+from ui.verification_results import render_verification_results
 from storage.history import get_history, clear_history
 from ui.notifications import show_error
 from ui.reporting import show_report_button
@@ -63,6 +64,12 @@ if "theme_selector" not in st.session_state:
 
 if "uploaded_image" not in st.session_state:
     st.session_state.uploaded_image = None
+
+if "verification_images" not in st.session_state:
+    st.session_state.verification_images = []
+
+if "verification_source" not in st.session_state:
+    st.session_state.verification_source = None
 
 if "show_camera" not in st.session_state:
     st.session_state.show_camera = False
@@ -266,79 +273,136 @@ with st.sidebar:
 # MEDICINE VERIFICATION PROCESS
 # =========================================
 
-def process_verification(image=None, manual_nrn=None, source=None):
+def process_verification(
+    image=None,
+    manual_nrn=None,
+    source=None,
+    images=None
+):
 
     st.session_state.verification_result = None
     st.session_state.verification_error = None
 
-    # Do not run placeholder OCR or lookup functions
     if not INTEGRATION_READY:
         st.session_state.integration_pending = True
         return
 
     st.session_state.integration_pending = False
 
+    temporary_paths = []
+
     try:
 
-        with st.spinner("Verifying medicine... Please wait."):
+        uploaded_images = list(images or [])
 
-            if image is not None:
+        if image is not None:
+            uploaded_images.insert(0, image)
 
-                # Read uploaded image bytes
-                image_bytes = image.getvalue()
+        if len(uploaded_images) > 2:
+            raise ValueError(
+                "A maximum of two product images is allowed."
+            )
 
-                # Validate that the uploaded file is a real image
+        with st.spinner(
+            "Verifying product... Please wait."
+        ):
+
+            # Validate and prepare each uploaded image.
+            for uploaded_image in uploaded_images:
+
+                image_bytes = uploaded_image.getvalue()
+
                 try:
-                    with Image.open(BytesIO(image_bytes)) as img:
+
+                    with Image.open(
+                        BytesIO(image_bytes)
+                    ) as img:
+
                         img.verify()
 
                 except (UnidentifiedImageError, OSError):
+
                     raise ValueError(
                         "The uploaded file is not a valid image. "
                         "Please upload a clear JPG, JPEG or PNG image."
                     )
 
-                # Save validated image temporarily
-                image_extension = Path(image.name).suffix or ".jpg"
+                image_extension = (
+                    Path(uploaded_image.name).suffix
+                    or ".jpg"
+                )
 
                 with tempfile.NamedTemporaryFile(
                     delete=False,
                     suffix=image_extension
                 ) as temp_file:
 
+                    temporary_paths.append(
+                        temp_file.name
+                    )
+
                     temp_file.write(image_bytes)
-                    image_path = temp_file.name
 
-                try:
+            # Determine verification source.
+            if len(temporary_paths) > 1:
 
-                    result = run_pipeline(
-                        image_path,
-                        manual_nrn=manual_nrn,
-                        source=source)
+                scan_source = "multi_image"
 
-                finally:
-                    Path(image_path).unlink(missing_ok=True)
+            elif temporary_paths:
+
+                scan_source = source or "upload"
 
             else:
 
-                result = run_pipeline(
-                    None,
-                    manual_nrn=manual_nrn,
-                    source="typed")
+                scan_source = source or "typed"
 
-            st.session_state.verification_result = result
+            # Run verification once for all images.
+            result = run_pipeline(
+                image_paths=temporary_paths,
+                manual_nrn=manual_nrn,
+                source=scan_source
+            )
             
-    
+            st.session_state.verification_result = result
+
+            st.session_state.verification_images = (
+                uploaded_images.copy()
+            )
+
+            st.session_state.verification_source = (
+                scan_source
+            )
+
     except ValueError as error:
 
-        print(f"MediVerify Validation Error: {error}")
+        print(f"NAFVerify Validation Error: {error}")
+
         st.session_state.verification_error = "bad_image"
 
     except Exception as error:
 
-        print(f"MediVerify Error: {error}")
+        print(f"NAFVerify Error: {error}")
+
         traceback.print_exc()
+
         st.session_state.verification_error = "unexpected"
+
+    finally:
+
+        # Clean up all temporary image files.
+        for temporary_path in temporary_paths:
+
+            try:
+
+                Path(temporary_path).unlink(
+                    missing_ok=True
+                )
+
+            except OSError as error:
+
+                print(
+                    f"Temporary file cleanup failed: {error}"
+                )
 
 
 # =========================================
@@ -362,154 +426,6 @@ def result_row(icon, label, value):
         st.markdown(f"**{value}**")
 
     st.divider()
-
-
-def extract_ocr_fields(ocr_text, registration_number=None):
-
-    fields = {
-        "NAFDAC Registration Number": registration_number,
-        "Batch Number": None,
-        "Manufacturing Date": None,
-        "Expiry Date": None
-    }
-
-    if not ocr_text:
-        return fields
-
-    text = ocr_text.upper()
-    text = text.replace("：", ":")
-    text = text.replace("（", "(").replace("）", ")")
-
-    # NAFDAC number: reuse the pipeline's extracted value.
-    if not fields["NAFDAC Registration Number"]:
-        from checker.extract import extract_nrn
-        fields["NAFDAC Registration Number"] = extract_nrn(text)
-
-    # Batch number: support a value on the same or following line.
-    batch_match = re.search(
-        r"BATCH\s*(?:NO\.?|NUMBER)?\s*[:.]?\s*"
-        r"([A-Z0-9-]+)",
-        text
-    )
-
-    if batch_match:
-        value = batch_match.group(1).strip()
-        if value not in {"NO", "NUMBER"}:
-            fields["Batch Number"] = value
-
-        # Supported month names
-    months = [
-        "JAN", "FEB", "MAR", "APR",
-        "MAY", "JUN", "JUL", "AUG",
-        "SEP", "OCT", "NOV", "DEC"
-    ]
-
-    # Support textual and numerical month-year formats
-    date_pattern = (
-        r"(?<![\w/.-])"
-        r"(?P<month>JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC"
-        r"|0[1-9]|1[0-2]|[1-9])"
-        r"[\s./-]+"
-        r"(?P<year>20\d{2}|\d{2})"
-        r"(?![\w/.-])"
-    )
-
-    # Normalize detected dates to MMM-YYYY
-    def normalize_date(match):
-
-        month = match.group("month")
-        year = match.group("year")
-
-        if month.isdigit():
-            month = months[int(month) - 1]
-
-        if len(year) == 2:
-            year = "20" + year
-
-        return f"{month}-{year}"
-
-    # Recognize manufacturing and expiry labels
-    label_pattern = (
-        r"(?P<mfg>\b(?:MFG|MFD|MANUFACTURING|MANUFACTURE)"
-        r"\.?\s*(?:DATE\b)?)"
-        r"|"
-        r"(?P<exp>\b(?:EXPIRATION|EXPIRY|EXP)"
-        r"\.?\s*(?:DATE\b)?)"
-    )
-
-    labels = list(re.finditer(label_pattern, text))
-
-    # Search within each date label's section
-    for index, label in enumerate(labels):
-
-        start = label.end()
-
-        end = (
-            labels[index + 1].start()
-            if index + 1 < len(labels)
-            else len(text)
-        )
-
-        section = text[start:min(end, start + 80)]
-
-        date_match = re.search(date_pattern, section)
-
-        if date_match:
-
-            field = (
-                "Manufacturing Date"
-                if label.group("mfg")
-                else "Expiry Date"
-            )
-
-            if fields[field] is None:
-                fields[field] = normalize_date(date_match)
-
-    # Handle expiry dates appearing before their label
-    if fields["Expiry Date"] is None:
-
-        for index, label in enumerate(labels):
-
-            if not label.group("exp") or index == 0:
-                continue
-
-            previous_label = labels[index - 1]
-
-            if not previous_label.group("mfg"):
-                continue
-
-            section = text[
-                previous_label.end():label.start()
-            ]
-
-            dates = list(re.finditer(date_pattern, section))
-
-            if len(dates) == 2:
-
-                manufacturing = normalize_date(dates[0])
-                expiry = normalize_date(dates[1])
-
-                if fields["Manufacturing Date"] != manufacturing:
-                    continue
-
-                mfg_month, mfg_year = manufacturing.split("-")
-                exp_month, exp_year = expiry.split("-")
-
-                mfg_value = (
-                    int(mfg_year),
-                    months.index(mfg_month) + 1
-                )
-
-                exp_value = (
-                    int(exp_year),
-                    months.index(exp_month) + 1
-                )
-
-                if exp_value > mfg_value:
-                    fields["Expiry Date"] = expiry
-                    break
-
-    return fields
 
 
 
@@ -609,19 +525,33 @@ if st.session_state.page == "Verify Product":
                     """
                     <div class="upload-instructions">
                     <div class="upload-icon">◎</div>
-                    <h4>Upload a product image</h4>
-                    <p>Choose a clear image of the product packaging</p>
-                    <span>JPG, JPEG or PNG</span>
+                    <h4>Upload product images</h4>
+                    <p>Upload one or two clear images of the same product packaging</p>
+                    <span>JPG, JPEG or PNG · Maximum 2 images</span>
                     </div>
                     """,
                     unsafe_allow_html=True
                 )
 
-                uploaded_file = st.file_uploader(
-                    "Choose medicine image",
+                uploaded_files = st.file_uploader(
+                    "Choose product images",
                     type=["jpg", "jpeg", "png"],
-                    label_visibility="collapsed"
+                    accept_multiple_files=True,
+                    label_visibility="collapsed",
+                    key="product_image_upload"
                 )
+
+                st.caption(
+                    "For better verification, upload the front "
+                    "and back or side of the same product. "
+                    "The second image is optional."
+                )
+
+                if len(uploaded_files) > 2:
+                    st.warning(
+                        "Please select a maximum of two product images.",
+                        icon=":material/warning:"
+                    )
 
                 # Camera activation button
                 if st.button(
@@ -651,48 +581,106 @@ if st.session_state.page == "Verify Product":
                         st.session_state.show_camera = False
                         st.rerun()
 
-                # Prefer captured image, otherwise use uploaded image
-                selected_image = (
-                    camera_image
+                                # Prefer camera capture, otherwise use uploaded images
+                selected_images = (
+                    [camera_image]
                     if camera_image is not None
-                    else uploaded_file
+                    else uploaded_files
                 )
 
-                if selected_image is not None:
+                # Restore previously verified images
+                # when returning to the verification page.
+                restored_images = False
 
-                    image_bytes = selected_image.getvalue()
+                if (
+                    not selected_images
+                    and st.session_state.verification_result
+                    and st.session_state.verification_images
+                ):
+
+                    selected_images = (
+                        st.session_state.verification_images.copy()
+                    )
+
+                    restored_images = True
+
+                if selected_images and len(selected_images) <= 2:
 
                     try:
 
-                        # Validate image before displaying its preview
-                        with Image.open(BytesIO(image_bytes)) as preview_image:
-                            preview_image.verify()
+                        # Validate every selected image
+                        for selected_image in selected_images:
 
-                        # Display image only after successful validation
-                        st.image(
-                            image_bytes,
-                            caption="Selected product image",
-                            use_container_width=True
+                            image_bytes = selected_image.getvalue()
+
+                            with Image.open(
+                                BytesIO(image_bytes)
+                            ) as preview_image:
+
+                                preview_image.verify()
+
+                        # Display selected or restored image count.
+                        if restored_images:
+
+                            st.markdown(
+                                f"**Verified images ({len(selected_images)}/2)**"
+                            )
+
+                            st.caption(
+                                "Images from your last verification."
+                            )
+
+                        else:
+
+                            st.markdown(
+                                f"**Selected images ({len(selected_images)}/2)**"
+                            )
+
+                        # Display image previews
+                        preview_columns = st.columns(
+                            len(selected_images)
                         )
 
-                        st.session_state.uploaded_image = selected_image
+                        for index, selected_image in enumerate(
+                            selected_images
+                        ):
 
+                            with preview_columns[index]:
+
+                                st.image(
+                                    selected_image.getvalue(),
+                                    caption=f"Product image {index + 1}",
+                                    width="stretch"
+                                )
+
+                        st.session_state.uploaded_image = (
+                            selected_images[0]
+                        )
+
+                        # Verify all selected images together
                         if st.button(
                             "Verify Product",
                             key="verify_image",
                             icon=":material/search:",
-                            use_container_width=True
+                            width="stretch",
+                            disabled=restored_images
                         ):
 
-                            
                             process_verification(
-                                image=selected_image,
+                                images=selected_images,
                                 manual_nrn=None,
-                                source="camera" if camera_image is not None else "upload"
+                                source=(
+                                    "camera"
+                                    if camera_image is not None
+                                    else "upload"
+                                )
                             )
 
                             if st.session_state.verification_result:
-                                st.session_state["corrected_registration_number"] = (
+
+                                st.session_state[
+                                    "corrected_registration_number"
+                                ] = (
                                     st.session_state.verification_result.get(
                                         "registration_number"
                                     ) or ""
@@ -700,15 +688,18 @@ if st.session_state.page == "Verify Product":
 
                             st.session_state.verification_requested = True
 
-
                     except (UnidentifiedImageError, OSError):
 
                         st.session_state.uploaded_image = None
 
                         st.error(
-                            "The uploaded file is not a valid image. "
-                            "Please upload a clear JPG, JPEG or PNG image."
+                            "One or more selected files are invalid images. "
+                            "Please upload clear JPG, JPEG or PNG images."
                         )
+
+                else:
+
+                    st.session_state.uploaded_image = None
 
             # ---------------------------------
             # MANUAL ENTRY TAB
@@ -751,6 +742,16 @@ if st.session_state.page == "Verify Product":
                             source="typed"
                         )
 
+                        if st.session_state.verification_result:
+
+                            st.session_state[
+                                "corrected_registration_number"
+                            ] = (
+                                st.session_state.verification_result.get(
+                                    "registration_number"
+                                ) or ""
+                            )
+
                         st.session_state.verification_requested = True
 
                     else:
@@ -787,35 +788,24 @@ if st.session_state.page == "Verify Product":
 
                 result = st.session_state.verification_result
 
-                verdict = result.get("verdict", "Unverifiable")
-                reason = result.get("reason", "No explanation was provided.")
-
-                if verdict == "Verified":
-                    st.success(verdict, icon=":material/verified:")
-
-                elif verdict == "Mismatch":
-                    st.error(verdict, icon=":material/cancel:")
-
-                elif verdict == "Not found":
-                    st.warning(verdict, icon=":material/warning:")
-
-                else:
-                    st.info(verdict, icon=":material/info:")
-
-                st.write(reason)
+                render_verification_results(result)
 
                 record = result.get("record") or {}
-                
+
                 show_report_button(
-                    
                     product=record.get("name") or "Unknown product",
                     nrn=(
                         result.get("registration_number")
-                        or st.session_state.get("manual_number")
+                        or result.get("manual_number")
                         or "Not provided"
-                        ),
-                        verdict=verdict,
-                        reason=reason)
+                    ),
+                    verdict=result.get(
+                        "verdict", "Unverifiable"
+                    ),
+                    reason=result.get(
+                        "reason", "No explanation was provided."
+                    )
+                )
 
             else:
 
@@ -857,142 +847,6 @@ if st.session_state.page == "Verify Product":
                     unsafe_allow_html=True
                     )
 
-                       
-            
-            # =====================================
-            # PRODUCT INFORMATION
-            # =====================================
-
-            st.markdown("#### Product Information")
-
-            if st.session_state.verification_result:
-
-                result = st.session_state.verification_result
-                record = result.get("record") or {}
-
-                registration_no = (
-                    result.get("registration_number")
-                    or record.get("nrn")
-                    or "Not provided"
-                )
-
-                if record.get("found") is True:
-
-                    product_name = record.get("name") or "Not listed"
-                    manufacturer = record.get("applicant") or "Not listed"
-                    registration_status = record.get("status") or "Not listed"
-                    expiry_date = record.get("expiry") or "Not listed"
-
-                else:
-
-                    product_name = "Not found in Greenbook"
-                    manufacturer = "Not available"
-
-                    if record.get("error"):
-                        registration_status = "Lookup unavailable"
-                    else:
-                        registration_status = "No matching record"
-
-                    expiry_date = "Not available"
-
-            else:
-
-                product_name = "—"
-                manufacturer = "—"
-                registration_no = "—"
-                registration_status = "—"
-                expiry_date = "—"
-
-            result_row("inventory_2", "Product Name", product_name)
-            result_row("business", "Manufacturer", manufacturer)
-            result_row("tag", "NAFDAC Registration No.", registration_no)
-            result_row("verified", "Registration Status", registration_status)
-            result_row("event", "Expiry Date", expiry_date)
-
-
-
-
-            # =====================================
-            # STRUCTURED EXTRACTED OCR INFORMATION
-            # =====================================
-
-            if st.session_state.verification_result:
-
-                ocr_text = result.get("ocr_text", "")
-
-                st.markdown("#### Information Captured from Image")
-
-                if ocr_text:
-
-                    ocr_fields = extract_ocr_fields(
-                        ocr_text,
-                        result.get("registration_number")
-                        )
-
-                    with st.container(border=True):
-
-                        st.caption("INFORMATION DETECTED BY OCR")
-
-                        col1, col2 = st.columns(2)
-
-                        with col1:
-                            st.markdown("**NAFDAC Registration Number**")
-                            st.write(
-                                ocr_fields["NAFDAC Registration Number"]
-                                or "Not detected"
-                            )
-
-                            st.markdown("**Manufacturing Date**")
-                            st.write(
-                                ocr_fields["Manufacturing Date"]
-                                or "Not detected"
-                            )
-
-                        with col2:
-                            st.markdown("**Batch Number**")
-                            st.write(
-                                ocr_fields["Batch Number"]
-                                or "Not detected"
-                            )
-
-                            st.markdown("**Expiry Date**")
-                            st.write(
-                                ocr_fields["Expiry Date"]
-                                or "Not detected"
-                            )
-
-                        cleaned_ocr_text = format_ocr_text(ocr_text)
-
-                        with st.container(border=True):
-                            st.markdown("**CLEANED EXTRACTED TEXT**")
-                            st.markdown(
-                                f"""
-                                <div style="
-                                color: var(--text-color);
-                                background-color: var(--secondary-background-color);
-                                padding: 18px;
-                                border-radius: 8px;
-                                border: 1px solid var(--text-color);
-                                font-size: 15px;
-                                line-height: 1.8;
-                                white-space: pre-wrap;
-                                overflow-wrap: break-word;
-                                ">{html.escape(cleaned_ocr_text)}</div>
-                                """,
-                                unsafe_allow_html=True
-                            )
-
-                            with st.expander("View Original Raw OCR Output"):
-                                st.text_area(
-                                    "Original OCR Output",
-                                    value=ocr_text,
-                                    height=180,
-                                    disabled=True
-                                )
-
-                else:
-                    st.info("No extracted text is available.")
-
 
             # =====================================
             # CORRECT REGISTRATION NUMBER
@@ -1018,8 +872,12 @@ if st.session_state.page == "Verify Product":
                     if corrected_nrn.strip():
 
                         process_verification(
+                            images=st.session_state.verification_images,
                             manual_nrn=corrected_nrn.strip(),
-                            source="typed"
+                            source=(
+                                st.session_state.verification_source
+                                or "typed"
+                            )
                         )
 
                         st.session_state.verification_requested = True
@@ -1030,69 +888,6 @@ if st.session_state.page == "Verify Product":
                         st.warning(
                             "Please enter a NAFDAC registration number."
                         )
-
-                        # =====================================
-            # DYNAMIC NEXT STEP RECOMMENDATION
-            # =====================================
-
-            next_steps = {
-                "Verified": (
-                    "✅",
-                    "Your medicine has a matching registration record. "
-                    "Still check the packaging, batch number and expiry "
-                    "date before use."
-                ),
-
-                "Mismatch": (
-                    "❌",
-                    "The product information does not match the "
-                    "registration record. Do not use the product until "
-                    "the discrepancy has been investigated."
-                ),
-
-                "Not found": (
-                    "⚠️",
-                    "No matching registration record was found. "
-                    "Do not assume the product is registered. "
-                    "Contact NAFDAC for guidance."
-                ),
-
-                "Unverifiable": (
-                    "ℹ️",
-                    "Verification could not be completed. "
-                    "Try again with a clearer image or seek assistance "
-                    "from NAFDAC."
-                )
-            }
-
-            if st.session_state.verification_result:
-
-                current_verdict = st.session_state.verification_result.get(
-                    "verdict",
-                    "Unverifiable"
-                )
-
-                icon, recommendation = next_steps.get(
-                    current_verdict,
-                    next_steps["Unverifiable"]
-                )
-
-            elif st.session_state.verification_error:
-
-                icon = "⚠️"
-                recommendation = (
-                    "An error occurred during verification. "
-                    "Please try again."
-                )
-
-            else:
-
-                icon = "ⓘ"
-                recommendation = (
-                    "Complete a verification to see "
-                    "the recommended next action."
-                )
-
 
 # =========================================
 # OTHER SIDEBAR PAGES
@@ -1204,13 +999,17 @@ elif st.session_state.page == "Scan History":
                 "nrn": "NAFDAC No.",
                 "verdict": "Verdict",
                 "product": "Product",
-                "maker": "Manufacturer",
+                "maker": "Registered Applicant",
                 "source": "Source"
             })
 
             history_df["Source"] = history_df["Source"].replace({
                 "upload": "Image Upload",
-                "typed": "Manual Entry"
+                "image": "Image Upload",
+                "multi_image": "Multiple Images",
+                "camera": "Camera Capture",
+                "typed": "Manual Entry",
+                "manual": "Manual Entry"
             })
 
             history_html = history_df.to_html(
@@ -1236,12 +1035,21 @@ elif st.session_state.page == "Scan History":
                     f"{record.get('verdict', 'Unknown')}"
                 ):
 
-                    source = record.get("source", "Unknown")
+                    source = record.get("source") or "Unknown"
 
-                    if source.lower() == "image":
-                        source = "Image Upload"
-                    elif source.lower() == "typed":
-                        source = "Manual Entry"
+                    source_labels = {
+                        "upload": "Image Upload",
+                        "image": "Image Upload",
+                        "multi_image": "Multiple Images",
+                        "camera": "Camera Capture",
+                        "typed": "Manual Entry",
+                        "manual": "Manual Entry"
+                    }
+
+                    source = source_labels.get(
+                        source.lower(),
+                        source
+                    )
 
                     st.write(
                         f"**Date Scanned:** "

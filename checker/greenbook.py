@@ -73,17 +73,45 @@ def _params(nrn: str, start: int = 0) -> dict:
 # One file next to this script, so the app and the tests share one cache no
 # matter which folder they are started from. check_same_thread=False because
 # Streamlit runs code in different threads; the lock keeps writes one at a time.
-DB_PATH = Path(__file__).resolve().with_name("cache.db")
+DB_PATH = Path(__file__).resolve().with_name("cache_v2.db")
 _db = None
 _lock = threading.Lock()
 
 
 def _conn():
     global _db
+
     if _db is None:
-        _db = sqlite3.connect(str(DB_PATH), check_same_thread=False)
-        _db.execute("CREATE TABLE IF NOT EXISTS cache (nrn TEXT PRIMARY KEY, found INTEGER, "
-                    "name TEXT, applicant TEXT, status TEXT, expiry TEXT, fetched REAL)")
+        _db = sqlite3.connect(
+            str(DB_PATH),
+            check_same_thread=False
+        )
+
+        _db.execute("""
+            CREATE TABLE IF NOT EXISTS cache (
+                nrn TEXT PRIMARY KEY,
+                found INTEGER,
+                name TEXT,
+                applicant TEXT,
+                status TEXT,
+                expiry TEXT,
+                category TEXT,
+                ingredients TEXT,
+                strength TEXT,
+                dosage_form TEXT,
+                composition TEXT,
+                pack_size TEXT,
+                route TEXT,
+                description TEXT,
+                approval_date TEXT,
+                manufacturer_id TEXT,
+                smpc_url TEXT,
+                fetched REAL
+            )
+        """)
+
+        _db.commit()
+
     return _db
 
 
@@ -111,35 +139,111 @@ def _fetch_exact(nrn: str):
 
 
 def lookup(nrn: str, max_age_days: float = FOUND_MAX_AGE_DAYS) -> dict:
-    """Return {'nrn', 'found': bool, ...} or {'nrn', 'error': msg}."""
+    """Retrieve and cache detailed Greenbook registration information."""
+
     if not nrn or not str(nrn).strip():
-        return {"nrn": None}                 # no number read -> verdict Unverifiable
+        return {"nrn": None}
+
     nrn = norm(str(nrn))
-    db = _conn()
+
+    # Map internal field names to Greenbook response fields
+    field_mapping = {
+        "name": "product_name",
+        "applicant": "applicant_name",
+        "status": "status",
+        "expiry": "expiry_date",
+        "category": "category_name",
+        "ingredients": "ingredient_name",
+        "strength": "strength",
+        "dosage_form": "form_name",
+        "composition": "composition",
+        "pack_size": "pack_size",
+        "route": "route_name",
+        "description": "product_description",
+        "approval_date": "approval_date",
+        "manufacturer_id": "manufacturer_id",
+        "smpc_url": "smpc"
+    }
+
+    fields = list(field_mapping.keys())
+
+    # Retrieve existing cached record
     with _lock:
-        row = db.execute("SELECT found,name,applicant,status,expiry,fetched FROM cache "
-                         "WHERE nrn=?", (nrn,)).fetchone()
+        db = _conn()
+
+        row = db.execute(
+            f"SELECT found, {', '.join(fields)}, fetched "
+            "FROM cache WHERE nrn = ?",
+            (nrn,)
+        ).fetchone()
+
+    # Return cached record if it is still valid
     if row:
-        age_limit = max_age_days if row[0] else min(max_age_days, NOT_FOUND_MAX_AGE_DAYS)
-        if time.time() - row[5] < age_limit * 86400:
-            return {"nrn": nrn, "found": bool(row[0]), "name": row[1], "applicant": row[2],
-                    "status": row[3], "expiry": row[4], "cached": True}
+        age_limit = (
+            max_age_days
+            if row[0]
+            else min(max_age_days, NOT_FOUND_MAX_AGE_DAYS)
+        )
+
+        if time.time() - row[-1] < age_limit * 86400:
+            return {
+                "nrn": nrn,
+                "found": bool(row[0]),
+                **dict(zip(fields, row[1:-1])),
+                "cached": True
+            }
+
+    # Retrieve fresh Greenbook information
     try:
         x = _fetch_exact(nrn)
+
     except (requests.RequestException, ValueError) as e:
-        return {"nrn": nrn, "error": str(e)}          # -> verdict UNVERIFIABLE
-    if x:
-        out = {"nrn": nrn, "found": True, "name": _clean(x.get("product_name")),
-               "applicant": _clean(x.get("applicant_name")), "status": _clean(x.get("status")),
-               "expiry": _clean(x.get("expiry_date"))}
-    else:
-        out = {"nrn": nrn, "found": False, "name": None, "applicant": None,
-               "status": None, "expiry": None}
+        return {
+            "nrn": nrn,
+            "error": str(e)
+        }
+
+    # Build detailed registration record
+    out = {
+        "nrn": nrn,
+        "found": x is not None
+    }
+
+    for field, source_field in field_mapping.items():
+        out[field] = (
+            _clean(x.get(source_field))
+            if x is not None
+            else None
+        )
+
+    # Prepare database columns and values
+    columns = [
+        "nrn",
+        "found",
+        *fields,
+        "fetched"
+    ]
+
+    values = [
+        nrn,
+        int(out["found"]),
+        *[out[field] for field in fields],
+        time.time()
+    ]
+
+    placeholders = ", ".join(["?"] * len(columns))
+
+    # Save detailed record to cache
     with _lock:
-        db.execute("INSERT OR REPLACE INTO cache VALUES (?,?,?,?,?,?,?)",
-                   (nrn, int(out["found"]), out["name"], out["applicant"],
-                    out["status"], out["expiry"], time.time()))
+        db.execute(
+            f"INSERT OR REPLACE INTO cache "
+            f"({', '.join(columns)}) "
+            f"VALUES ({placeholders})",
+            values
+        )
+
         db.commit()
+
     return out
 
 
