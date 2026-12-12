@@ -129,7 +129,9 @@ def merge_company_evidence(image_evidence):
         "manufactured_for",
         "marketer",
         "distributor",
-        "importer"
+        "importer",
+        "applicant",
+        "unknown"
     ]
 
     companies = {

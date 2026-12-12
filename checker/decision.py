@@ -359,10 +359,22 @@ def assess_registration(record=None, today=None):
 
         status = REGISTRATION_RENEWAL
 
-        reason = (
-            "The official registration is "
-            "currently recorded as undergoing renewal."
-        )
+        if expiry_passed is True:
+
+            reason = (
+                "The recorded registration expiry date "
+                "has passed, and the official registration "
+                "is currently recorded as undergoing renewal. "
+                "Current registration validity cannot be confirmed."
+            )
+
+        else:
+
+            reason = (
+                "The official registration is currently "
+                "recorded as undergoing renewal. "
+                "Confirm its current validity with NAFDAC."
+            )
 
     elif expiry_passed is True:
 
@@ -915,6 +927,30 @@ def build_recommended_actions(
             "Remember that a matching registration record does not guarantee physical authenticity."
         ])
 
+            # Independent registration safety recommendations.
+
+    registration_status = registration_assessment.get(
+        "status"
+    )
+
+    if registration_status in {
+        REGISTRATION_EXPIRED,
+        REGISTRATION_INACTIVE
+    }:
+
+        actions.insert(
+            0,
+            "Avoid using the product until its current "
+            "registration validity is confirmed with NAFDAC."
+        )
+
+    elif registration_status != REGISTRATION_ACTIVE:
+
+        actions.append(
+            "Confirm the product registration with "
+            "NAFDAC before use."
+        )
+
     # Independent product safety recommendations.
 
     expiry_status = expiry_assessment.get("status")
@@ -944,6 +980,179 @@ def build_recommended_actions(
         )
 
     return list(dict.fromkeys(actions))
+
+# =========================================
+# PRODUCT USAGE RECOMMENDATION
+# =========================================
+
+def assess_product_usage(result):
+
+    registration = (
+        result.get("registration_assessment") or {}
+    )
+
+    expiry = (
+        result.get("expiry_assessment") or {}
+    )
+
+    evidence = (
+        result.get("evidence_assessment") or {}
+    )
+
+    warnings = result.get("warnings") or []
+
+    verdict = result.get("verdict")
+    decision_code = result.get("decision_code")
+
+    registration_status = registration.get("status")
+    expiry_status = expiry.get("status")
+
+    # Physical product expiry takes priority.
+
+    if (
+        expiry_status == PRODUCT_EXPIRED
+        or expiry.get("is_expired") is True
+    ):
+
+        return {
+            "status": "do_not_use",
+            "title": "Do Not Use",
+            "severity": "error",
+            "icon": "dangerous",
+            "message": (
+                "The detected product expiry date has passed. "
+                "Do not use this product. Confirm the printed "
+                "expiry date and consult a pharmacist where applicable."
+            )
+        }
+
+    # Flagged registration identifiers.
+
+    if (
+        decision_code == "flagged_identifier"
+        or evidence.get(
+            "flagged_identifiers", {}
+        ).get("flagged")
+    ):
+
+        return {
+            "status": "do_not_use",
+            "title": "Do Not Use Until Confirmed",
+            "severity": "error",
+            "icon": "gpp_bad",
+            "message": (
+                "The registration number has been flagged. "
+                "Avoid using this product until its "
+                "authenticity is confirmed with NAFDAC."
+            )
+        }
+
+    # Expired or inactive registration.
+
+    if registration_status in {
+        REGISTRATION_EXPIRED,
+        REGISTRATION_INACTIVE
+    }:
+
+        return {
+            "status": "use_not_recommended",
+            "title": "Use Not Recommended",
+            "severity": "error",
+            "icon": "gpp_bad",
+            "message": (
+                f"The product registration is "
+                f"{registration_status.lower()}. "
+                "Avoid purchasing or using this product "
+                "until its current registration validity "
+                "has been confirmed with NAFDAC."
+            )
+        }
+
+    # Significant packaging discrepancies.
+
+    if (
+        verdict == VERDICT_MISMATCH
+        or evidence.get(
+            "primary", {}
+        ).get("mismatched_fields")
+    ):
+
+        return {
+            "status": "use_not_recommended",
+            "title": "Use Not Recommended",
+            "severity": "error",
+            "icon": "gpp_bad",
+            "message": (
+                "The detected packaging information "
+                "contradicts the official registration record. "
+                "Avoid using the product until the "
+                "discrepancies have been resolved."
+            )
+        }
+
+    # Unconfirmed registration or packaging evidence.
+
+    if (
+        registration_status != REGISTRATION_ACTIVE
+        or verdict != VERIFIED
+        or evidence.get("sufficient") is not True
+        or evidence.get(
+            "conflicts", {}
+        ).get("has_conflicts")
+        or evidence.get(
+            "supporting", {}
+        ).get("has_supporting_mismatches")
+        or any(
+            warning.get("severity") == SEVERITY_CRITICAL
+            for warning in warnings
+        )
+    ):
+
+        return {
+            "status": "verify_before_use",
+            "title": "Verify Before Use",
+            "severity": "warning",
+            "icon": "warning",
+            "message": (
+                "The product registration or packaging "
+                "information could not be sufficiently "
+                "confirmed. Seek further verification "
+                "before using this product."
+            )
+        }
+
+    # Unconfirmed physical product expiry.
+
+    if expiry_status != PRODUCT_NOT_EXPIRED:
+
+        return {
+            "status": "check_expiry",
+            "title": "Check Expiry Before Use",
+            "severity": "warning",
+            "icon": "event_busy",
+            "message": (
+                "The registration and packaging checks "
+                "passed, but the physical product expiry "
+                "date could not be confirmed. Check the "
+                "printed expiry date before use, where applicable."
+            )
+        }
+
+    # Successful verification with confirmed expiry.
+
+    return {
+        "status": "no_detected_concerns",
+        "title": "No Detected Verification Concerns",
+        "severity": "success",
+        "icon": "verified_user",
+        "message": (
+            "The registration is active, the packaging "
+            "information matches the official record, "
+            "and the detected product expiry date has "
+            "not passed. Follow the product instructions "
+            "and applicable professional advice."
+        )
+    }
 
 # =========================================
 # ENHANCED VERIFICATION DECISION ENGINE

@@ -54,8 +54,10 @@ def mock_services(monkeypatch):
     saved_scans = []
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda image_path: SAMPLE_OCR_TEXT
+        "pipeline.read_text_details",
+        lambda image_path: mock_ocr_details(
+            SAMPLE_OCR_TEXT
+        )
     )
 
     monkeypatch.setattr(
@@ -163,8 +165,10 @@ def test_missing_registration_number(
 ):
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda image_path: "Medicine packaging"
+        "pipeline.read_text_details",
+        lambda image_path: mock_ocr_details(
+            "Medicine packaging"
+        )
     )
 
     monkeypatch.setattr(
@@ -247,7 +251,9 @@ def multi_image_services(mock_services, monkeypatch):
 
         ocr_calls.append(path)
 
-        return images[path]
+        return mock_ocr_details(
+            images[path]
+        )
 
     def mock_lookup(nrn):
 
@@ -259,7 +265,7 @@ def multi_image_services(mock_services, monkeypatch):
         }
 
     monkeypatch.setattr(
-        "pipeline.read_text",
+        "pipeline.read_text_details",
         mock_read_text
     )
 
@@ -512,8 +518,8 @@ def test_pipeline_batch_conflict(
     }
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda path: texts[path]
+        "pipeline.read_text_details",
+        lambda path: mock_ocr_details(texts[path])
     )
 
     result = run_pipeline(
@@ -552,8 +558,8 @@ def test_pipeline_manufacturing_date_conflict(
     }
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda path: texts[path]
+        "pipeline.read_text_details",
+        lambda path: mock_ocr_details(texts[path])
     )
 
     result = run_pipeline(
@@ -591,8 +597,8 @@ def test_pipeline_expiry_date_conflict(
     }
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda path: texts[path]
+        "pipeline.read_text_details",
+        lambda path: mock_ocr_details(texts[path])
     )
 
     result = run_pipeline(
@@ -628,8 +634,8 @@ def test_pipeline_field_observations(
     }
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda path: texts[path]
+        "pipeline.read_text_details",
+        lambda path: mock_ocr_details(texts[path])
     )
 
     result = run_pipeline(
@@ -671,8 +677,8 @@ def test_pipeline_matching_packaging_evidence(
     }
 
     monkeypatch.setattr(
-        "pipeline.read_text",
-        lambda path: texts[path]
+        "pipeline.read_text_details",
+        lambda path: mock_ocr_details(texts[path])
     )
 
     result = run_pipeline(
@@ -962,3 +968,17 @@ def test_pipeline_comparison_preserves_history(
     assert multi_image_services["lookup_calls"] == [
         "A4-100811"
     ]
+
+# =========================================
+# STRUCTURED OCR TEST ADAPTER
+# =========================================
+
+def mock_ocr_details(text, regions=None):
+
+    return {
+        "text": text or "",
+        "regions": regions or [],
+        "image_width": 960,
+        "image_height": 1280,
+        "rotation": 0
+    }

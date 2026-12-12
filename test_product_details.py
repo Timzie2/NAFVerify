@@ -392,3 +392,98 @@ def test_concentration_without_denominator_amount():
     assert extract_strengths(
         "25 mg/ml"
     ) == ["25 mg/ml"]
+
+# =========================================
+# COMPANY EXTRACTION REGRESSION TESTS
+# =========================================
+
+def test_bilingual_company_extraction():
+
+    companies = extract_companies(
+        "Manufactured by/Fabriqué par:\n"
+        "Fidson Healthcare Plc"
+    )
+
+    assert companies["manufacturer"] == [
+        "Fidson Healthcare Plc"
+    ]
+
+
+def test_country_specific_company_extraction():
+
+    companies = extract_companies(
+        "Manufactured in Nigeria by:\n"
+        "SKG-Pharma Limited\n"
+        "7/9 Sapara Street, Ikeja, Lagos.\n"
+        "For:Avro Pharma Limited"
+    )
+
+    assert companies["manufacturer"] == [
+        "SKG-Pharma Limited"
+    ]
+
+    assert companies["manufactured_for"] == [
+        "Avro Pharma Limited"
+    ]
+
+
+def test_reject_company_contact_information():
+
+    companies = extract_companies(
+        "Manufactured by:\n"
+        "info@example.com"
+    )
+
+    assert companies["manufacturer"] == []
+
+
+def test_merged_company_name_extraction():
+
+    companies = extract_companies(
+        "Manufactured by/Fabrique par:\n"
+        "MAY & BAKERNIGERIAPLC"
+    )
+
+    assert companies["manufacturer"] == [
+        "MAY & BAKER NIGERIA PLC"
+    ]
+
+# =========================================
+# COMPACT DATE REGRESSION TESTS
+# =========================================
+
+def test_compact_six_digit_dates():
+
+    fields = extract_ocr_fields(
+        "MFD 122025\nEXP 112028"
+    )
+
+    assert fields["Manufacturing Date"] == "DEC-2025"
+    assert fields["Expiry Date"] == "NOV-2028"
+
+
+def test_compact_four_digit_dates():
+
+    fields = extract_ocr_fields(
+        "MFG 0725\nEXP 0728"
+    )
+
+    assert fields["Manufacturing Date"] == "JUL-2025"
+    assert fields["Expiry Date"] == "JUL-2028"
+
+
+def test_invalid_compact_date():
+
+    fields = extract_ocr_fields(
+        "EXP 132028"
+    )
+
+    assert fields["Expiry Date"] is None
+
+def test_reject_batch_instruction():
+
+    fields = extract_ocr_fields(
+        "BATCH NO.: CHECK SIDE OF BOTTLE"
+    )
+
+    assert fields["Batch Number"] is None

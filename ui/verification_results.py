@@ -2,6 +2,8 @@ import html
 
 import streamlit as st
 
+from checker.decision import assess_product_usage
+
 
 # =========================================
 # THEME-AWARE VERIFICATION ALERTS
@@ -83,16 +85,37 @@ def render_verdict(result):
         "verdict", "Unverifiable"
     )
 
+    decision_code = result.get(
+        "decision_code"
+    )
+
+    registration = result.get(
+        "registration_assessment"
+    ) or {}
+
     expiry = result.get(
         "expiry_assessment"
     ) or {}
 
     warnings = result.get("warnings") or []
 
+    registration_status = registration.get(
+        "status", "Unknown"
+    )
+
+    reason = result.get(
+        "reason",
+        "No explanation was provided."
+    )
+
     has_critical_warning = any(
         warning.get("severity") == "critical"
         for warning in warnings
     )
+
+    # =====================================
+    # PHYSICAL PRODUCT SAFETY
+    # =====================================
 
     if expiry.get("is_expired") is True:
 
@@ -106,13 +129,113 @@ def render_verdict(result):
             f"Registration and packaging verdict: {verdict}"
         )
 
-    elif verdict == "Mismatch":
+    # =====================================
+    # FLAGGED REGISTRATION IDENTIFIERS
+    # =====================================
+
+    elif decision_code == "flagged_identifier":
 
         render_alert(
-            "Verification Mismatch",
+            "Flagged Registration Number",
+            severity="error",
+            icon="dangerous"
+        )
+
+    # =====================================
+    # CONFLICTING PACKAGING EVIDENCE
+    # =====================================
+
+    elif decision_code == "conflicting_evidence":
+
+        render_alert(
+            "Conflicting Product Evidence",
+            severity="warning",
+            icon="warning"
+        )
+
+    # =====================================
+    # REGISTRATION SERVICE AVAILABILITY
+    # =====================================
+
+    elif decision_code == "registration_unavailable":
+
+        render_alert(
+            "Registration Service Unavailable",
+            severity="warning",
+            icon="cloud_off"
+        )
+
+    elif verdict == "Not found":
+
+        render_alert(
+            "Registration Record Not Found",
+            severity="warning",
+            icon="search_off"
+        )
+
+    # =====================================
+    # PRIMARY PACKAGING MISMATCH
+    # =====================================
+
+    elif decision_code == "primary_evidence_mismatch":
+
+        render_alert(
+            "Packaging Mismatch",
             severity="error",
             icon="cancel"
         )
+
+    # =====================================
+    # REGISTRATION VALIDITY
+    # =====================================
+
+    elif registration_status == "Expired":
+
+        render_alert(
+            "Registration Expired",
+            severity="error",
+            icon="event_busy"
+        )
+
+    elif registration_status == "Inactive":
+
+        render_alert(
+            "Registration Inactive",
+            severity="error",
+            icon="cancel"
+        )
+
+    elif registration_status == "Under renewal":
+
+        render_alert(
+            "Registration Under Renewal",
+            severity="warning",
+            icon="pending"
+        )
+
+    elif decision_code == "registration_not_active":
+
+        render_alert(
+            "Registration Validity Unconfirmed",
+            severity="warning",
+            icon="help"
+        )
+
+    # =====================================
+    # SUPPORTING EVIDENCE
+    # =====================================
+
+    elif decision_code == "supporting_evidence_mismatch":
+
+        render_alert(
+            "Supporting Evidence Discrepancy",
+            severity="warning",
+            icon="warning"
+        )
+
+    # =====================================
+    # SUCCESSFUL VERIFICATION
+    # =====================================
 
     elif verdict == "Verified":
 
@@ -130,12 +253,54 @@ def render_verdict(result):
                 severity="success"
             )
 
-    elif verdict == "Not found":
+    # =====================================
+    # MANUAL REGISTRATION LOOKUP
+    # =====================================
+
+    elif (
+        decision_code == "insufficient_evidence"
+        and registration_status == "Active"
+        and result.get("manual_number")
+        and result.get("image_count") == 0
+        and not result.get("ocr_text")
+        and not has_critical_warning
+    ):
 
         render_alert(
-            "Registration Record Not Found",
+            "Registration Record Found",
+            severity="info",
+            icon="fact_check"
+        )
+
+        reason = (
+            "An active registration record was found "
+            "in Greenbook. Upload clear product images "
+            "to compare the physical packaging against "
+            "the official registration information."
+        )
+
+    # =====================================
+    # INSUFFICIENT VERIFICATION EVIDENCE
+    # =====================================
+
+    elif decision_code == "insufficient_evidence":
+
+        render_alert(
+            "Insufficient Verification Evidence",
             severity="warning",
-            icon="search_off"
+            icon="info"
+        )
+
+    # =====================================
+    # FALLBACK VERDICTS
+    # =====================================
+
+    elif verdict == "Mismatch":
+
+        render_alert(
+            "Verification Mismatch",
+            severity="error",
+            icon="cancel"
         )
 
     else:
@@ -146,12 +311,7 @@ def render_verdict(result):
             icon="info"
         )
 
-    st.write(
-        result.get(
-            "reason",
-            "No explanation was provided."
-        )
-    )
+    st.write(reason)
 
     st.caption(
         "Registration and packaging checks do not "
@@ -818,6 +978,22 @@ def render_image_evidence(result):
                 (
                     "Dosage Forms",
                     details.get("dosage_forms")
+                ),
+                (
+                    "Administration Routes",
+                    details.get("routes")
+                ),
+                (
+                    "Pack Sizes",
+                    details.get("pack_sizes")
+                ),
+                (
+                    "Detected Companies",
+                    details.get("companies")
+                ),
+                (
+                    "Company Extraction Method",
+                    evidence.get("company_extraction_method")
                 )
             ]
 
@@ -863,6 +1039,35 @@ def render_recommended_actions(result):
 
             st.write(f"{index}. {action}")
 
+# =========================================
+# PRODUCT USAGE RECOMMENDATION
+# =========================================
+
+def render_usage_recommendation(result):
+
+    recommendation = assess_product_usage(result)
+
+    st.markdown("#### Product Usage Recommendation")
+
+    with st.container(border=True):
+
+        render_alert(
+            recommendation["title"],
+            severity=recommendation["severity"],
+            icon=recommendation["icon"]
+        )
+
+        st.write(
+            recommendation["message"]
+        )
+
+        st.caption(
+            "Verification results do not guarantee "
+            "physical product authenticity, quality or safety. "
+            "For prescribed medication, consult your "
+            "pharmacist or prescriber before interrupting treatment."
+        )
+
 
 # =========================================
 # COMPLETE VERIFICATION RESULTS INTERFACE
@@ -872,6 +1077,8 @@ def render_verification_results(result):
 
     render_verdict(result)
 
+    render_usage_recommendation(result)
+
     render_assessments(result)
 
     render_warnings(result)
@@ -879,6 +1086,8 @@ def render_verification_results(result):
     render_recommended_actions(result)
 
     render_official_information(result)
+
+    render_product_document(result)
 
     render_packaging_information(result)
 

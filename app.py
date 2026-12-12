@@ -7,7 +7,11 @@ from io import BytesIO
 from PIL import Image, UnidentifiedImageError
 from pipeline import run_pipeline
 from ui.verification_results import render_verification_results
-from storage.history import get_history, clear_history
+from storage.history import (
+    get_history,
+    get_scan_details,
+    clear_history
+)
 from ui.notifications import show_error
 from ui.reporting import show_report_button
 from ui.nafdac_info import show_nafdac_info
@@ -1025,47 +1029,103 @@ elif st.session_state.page == "Scan History":
                 + '</div>'
             )
 
-            # Expandable verification details
+            # =========================================
+            # DETAILED VERIFICATION HISTORY
+            # =========================================
+
             st.markdown("### Verification Details")
 
-            for index, record in enumerate(filtered_history):
+            source_labels = {
+                "upload": "Image Upload",
+                "image": "Image Upload",
+                "multi_image": "Multiple Images",
+                "camera": "Camera Capture",
+                "typed": "Manual Entry",
+                "manual": "Manual Entry"
+            }
 
-                with st.expander(
-                    f"{record.get('nrn', 'Unknown')} — "
-                    f"{record.get('verdict', 'Unknown')}"
-                ):
+            scan_options = {
+                record["id"]: record
+                for record in filtered_history
+            }
 
-                    source = record.get("source") or "Unknown"
+            selected_scan_id = st.selectbox(
+                "Select a verification record",
+                options=list(scan_options.keys()),
+                format_func=lambda scan_id: (
+                    f"{scan_options[scan_id].get('nrn') or 'Unknown'}"
+                    f" — "
+                    f"{scan_options[scan_id].get('verdict') or 'Unknown'}"
+                    f" — "
+                    f"{scan_options[scan_id].get('scanned_at')}"
+                ),
+                key="history_selected_scan"
+            )
 
-                    source_labels = {
-                        "upload": "Image Upload",
-                        "image": "Image Upload",
-                        "multi_image": "Multiple Images",
-                        "camera": "Camera Capture",
-                        "typed": "Manual Entry",
-                        "manual": "Manual Entry"
-                    }
+            selected_scan = get_scan_details(
+                selected_scan_id
+            )
 
-                    source = source_labels.get(
-                        source.lower(),
-                        source
-                    )
+            if selected_scan:
+
+                source = (
+                    selected_scan.get("source")
+                    or "Unknown"
+                )
+
+                source = source_labels.get(
+                    source.lower(),
+                    source
+                )
+
+                with st.container(border=True):
+
+                    st.markdown("#### Scan Information")
 
                     st.write(
                         f"**Date Scanned:** "
-                        f"{record.get('scanned_at', '—')}"
+                        f"{selected_scan.get('scanned_at')}"
                     )
-
-                    st.write(f"**Source:** {source}")
 
                     st.write(
-                        f"**Verification Details:** "
-                        f"{record.get('reason', '—')}"
+                        f"**Source:** {source}"
                     )
 
-            st.caption(
-                f"Showing {len(filtered_history)} of {total} records."
-            )
+                    st.write(
+                        f"**Registration Number:** "
+                        f"{selected_scan.get('nrn') or 'Unknown'}"
+                    )
+
+                    verification_data = selected_scan.get(
+                        "verification_data"
+                    )
+
+                    if verification_data:
+
+                        st.divider()
+
+                        render_verification_results(
+                            verification_data
+                        )
+
+                    else:
+
+                        st.write(
+                            f"**Verdict:** "
+                            f"{selected_scan.get('verdict')}"
+                        )
+
+                        st.write(
+                            f"**Verification Details:** "
+                            f"{selected_scan.get('reason') or 'Unavailable'}"
+                        )
+
+                        st.caption(
+                            "This scan was recorded before "
+                            "enhanced verification history "
+                            "was introduced. Detailed evidence "
+                            "is not available."
+                        )
 
         else:
             st.info("No records match your search or filter.")
